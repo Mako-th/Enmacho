@@ -134,8 +134,7 @@ public static class GamePid
 
     /// <summary>ロールバック方式のネット対戦ツールHiganRToolのDLL。</summary>
     /// <remarks>
-    /// 名前はHiganRToolの<c>README.md</c>のビルド手順（<c>build/bin/HiganRTool.dll</c>）による。
-    /// HiganRToolはゲームを停止した状態（<c>CREATE_SUSPENDED</c>）で起動し、動かす前にこのDLLを読み込ませる（<c>src/dll/src/lib.rs</c>）。そのため監視が読み取りを作るときには読み込みが終わっている。
+    /// HiganRToolはゲームを停止した状態（<c>CREATE_SUSPENDED</c>）で起動し、動かす前にこのDLLを読み込ませる。そのため監視が読み取りを作るときには読み込みが終わっている。
     /// </remarks>
     public const string HiganRToolModule = "HiganRTool.dll";
 

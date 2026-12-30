@@ -1,0 +1,119 @@
+name: 不具合の報告 / Bug report
+description: 動かない・表示や記録がおかしいなどの報告 / Something does not work, or the display or a record looks wrong
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        送る前に、READMEの「困ったときは」と「現在の制約」を確認してください。
+        状況が分からないと原因を調べられないので、分かる範囲ですべての欄を埋めてください。
+        日本語と英語のどちらで書いてもかまいません。
+
+        Before sending, please read "Troubleshooting" and "Current limitations" in the README.
+        We cannot look into a report without knowing the situation, so please fill in every field you can.
+        You may write in Japanese or English.
+  - type: input
+    id: version
+    attributes:
+      label: 幻想閻魔帳のバージョン / Enmacho version
+      description: |
+        ウィンドウの一番上（タイトルバー）に出ています。
+        Shown in the title bar of the window.
+      placeholder: "v0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: 起きた場面 / Where it happened
+      multiple: true
+      options:
+        - 起動・初回設定・更新 / Starting, first setup or updating
+        - リプレイの取り込み / Importing replays
+        - 走査 / Scanning
+        - 監視 / Monitoring
+        - 統計・履歴・リプレイの一覧 / Stats, history or the replay list
+        - 被弾窓・数値推移 / Hit windows or value trend
+        - 配信パネル / Stream panel
+        - 設定 / Settings
+        - その他 / Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: 何が起きたか / What happened
+      description: |
+        画面に出た文があればそのまま書いてください。
+        If a message appeared, please copy it as is.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 起きるまでの手順 / Steps to reproduce
+      description: |
+        毎回起きるか、ときどき起きるかも書いてください。
+        Please also say whether it happens every time or only sometimes.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 本来どうなるはずか / What you expected
+    validations:
+      required: false
+  - type: textarea
+    id: tools
+    attributes:
+      label: 一緒に使っているツール・パッチ / Other tools and patches
+      description: |
+        HiganRTool・vpatch・言語パッチ（thcrapなど）・thprac・録画や配信のソフトなど。なければ「なし」と書いてください。
+        HiganRTool, vpatch, language patches (e.g. thcrap), thprac, recording or streaming software, etc. Write "none" if there are none.
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: OSとバージョン / OS and version
+      description: |
+        Windows以外は対応しない可能性があります。
+        Systems other than Windows may not be supported.
+      placeholder: "Windows 11 25H2"
+    validations:
+      required: true
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: スクリーンショット / Screenshot
+      description: |
+        表示がおかしい場合は必ず添えてください。画像はここにドラッグ＆ドロップできます。
+        対戦相手の名前など見せたくないところは隠してください。
+        Required if something looks wrong. You can drag and drop images here.
+        Please hide anything you do not want to show, such as opponents' names.
+    validations:
+      required: false
+  - type: textarea
+    id: log
+    attributes:
+      label: ログ / Log
+      description: |
+        `data\logs`フォルダをzipにして、ここにドラッグ＆ドロップしてください。フォルダは「設定」→「基本」タブの「ログフォルダ表示」で開けます。
+        Issuesは誰でも見られます。ログにはリプレイのファイル名とフォルダ名が入ります。公開したくない場合はここに「DiscordかTwitterで送れます」と書いてください。
+        Please zip the `data\logs` folder and drag and drop it here. You can open the folder with "Open the log folder" on the "Basic" tab of the settings.
+        Issues are public, and the logs contain the names of replay files and folders. If you do not want to post them, write "I can send it on Discord or Twitter" here.
+    validations:
+      required: true
+  - type: textarea
+    id: replay
+    attributes:
+      label: 関係するリプレイ / Related replay
+      description: |
+        特定のリプレイだけで起きる場合はそのリプレイをzipにして添えてください。リプレイにはプレイヤー名が入っています。
+        If it happens only with a certain replay, please attach that replay as a zip. Replays contain player names.
+    validations:
+      required: false

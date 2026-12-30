@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 困ったときは（README）
+    url: https://github.com/Mako-th/Enmacho#困ったときは
+    about: よくある表示とその対処方法です。
+  - name: Troubleshooting (README)
+    url: https://github.com/Mako-th/Enmacho/blob/main/README.en.md#troubleshooting
+    about: Common messages and what to do.

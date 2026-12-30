@@ -12,7 +12,7 @@ namespace TH09.Layer0;
 /// 列ごとに次の値を予測し、予測との差だけを書く。復号は同じ予測をやり直して元の値に戻す。
 /// 予測の式やバイト列の並びを変えると既存のblobを戻せなくなるので変えるときは<see cref="Encoding"/>の名前も変える。
 /// 列ごとの方式（<see cref="Method"/>）はblobに書く。枠の組み合わせ（<see cref="SlotLayout"/>）と対になる列（<see cref="ColumnList.Partners"/>）は列の名前から決まるので書かない。この2つの決め方を変えるときも名前を変える。
-/// blobの形は<c>TH09_Layer0_Format.md</c>。
+/// blobの並びは、ヘッダ（<see cref="HeaderBytes"/>）、brotliで圧縮したバイト列（<see cref="BlobWriter.Join"/>）、確率を使って書いた分（<see cref="BlobWriter.Model"/>）の順。
 /// </remarks>
 public static class ColumnCodec
 {

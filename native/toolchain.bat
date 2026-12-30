@@ -3,8 +3,7 @@ rem ---------------------------------------------------------------------------
 rem TH09 tick hook - 32bit toolchain locator
 rem
 rem ASCII only. cmd.exe parses .bat in the OEM code page (CP932 here), so
-rem UTF-8 Japanese text in a .bat corrupts the parser. See native\README.md
-rem for the Japanese explanation.
+rem UTF-8 Japanese text in a .bat corrupts the parser.
 rem
 rem th09.exe is PE32 (i686), so the injected DLL and the injector must be
 rem built as 32bit. The existing C:\toolkit\w64devkit is x86_64 with
