@@ -1,0 +1,95 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 同じDBを両方が読んで突き合わせるツールでもあるのでGUIではなくコンソールにする（CIでも手元でも同じ1コマンドで回せる）。 -->
+    <OutputType>Exe</OutputType>
+    <!-- 配るexeをpublishするときはライブラリにする。exeのままだとAOTがProgram.Mainごと検査用の機能を配るexeへ入れる。 -->
+    <OutputType Condition="'$(Th09ToolEntries)' == 'false'">Library</OutputType>
+    <!-- TFMとRIDはcsharp/Directory.Build.propsが唯一の決定点。ここにバージョンを書かない。 -->
+    <TargetFramework>$(Th09TargetFramework)</TargetFramework>
+    <RuntimeIdentifier>$(Th09RuntimeIdentifier)</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>th09_record</AssemblyName>
+    <RootNamespace>TH09.Record</RootNamespace>
+    <!-- 並べ替えは全部Ordinalでカルチャに依存しない（突き合わせる並びはコードポイント順なのでOrdinalでしか揃わない）。 -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- AOTの警告は抑止せず出させる。抑止して0にすると壊れる場所が見えなくなるだけ。 -->
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="$(MicrosoftDataSqliteVersion)" />
+    <!-- 書く側はLayer 0の記録済みtickを流し込んで検証する。復号器を自分で書かず、全件一致した実装をそのまま使う。 -->
+    <ProjectReference Include="..\TH09.Layer0\TH09.Layer0.csproj" />
+    <!-- ゲームからの捕捉は共有メモリをSharedMemoryViewで読む。読み取り専用でしか開けない構造（SharedMemoryViewは OpenExisting + Rights.Read しか持たない）をこちらで作り直さない。作り直すと書き込みの手段を持ちうる。 -->
+    <ProjectReference Include="..\TH09.TickBus\TH09.TickBus.csproj" />
+    <!-- 計算だけの規則（判定・数え方）。DBもファイルも知らない部品。Drive / ShellへはTH09.Record経由で届く。 -->
+    <ProjectReference Include="..\TH09.Rules\TH09.Rules.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="TH09.Rules" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 設定と置き場所（AppSettings / Pathsほか）はTH09.Settingsにある。向きはRecord → Settingsだけ。名前空間は各csprojのUsingで受け、使う側の書き方を変えない。 -->
+    <ProjectReference Include="..\TH09.Settings\TH09.Settings.csproj" />
+    <Using Include="TH09.Settings" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Pythonのツールはビルドに入れない（既定で *.csしか拾わない。入れていないことを明示しておくと後から読む人に親切）。 -->
+    <None Include="tools\**\*.py" />
+  </ItemGroup>
+
+  <!--
+    配布版か開発者版かをRecordへ渡す。
+      ShellのTh09GenerateBuildInfoと同じ形（$(Th09Dev)を読むだけの .g.cs。`#if TH09_DEV`は増やさない）。
+      Paths.Resolveが読み、配布版は目印を探して上へ辿らない。
+  -->
+  <Target Name="Th09GenerateRecordBuildInfo" BeforeTargets="BeforeCompile">
+    <PropertyGroup>
+      <Th09RecordBuildInfoFile>$(IntermediateOutputPath)Th09RecordBuildInfo.g.cs</Th09RecordBuildInfoFile>
+      <Th09IsDistLiteral>true</Th09IsDistLiteral>
+      <Th09IsDistLiteral Condition="'$(Th09Dev)' == 'true'">false</Th09IsDistLiteral>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" Condition="!Exists('$(IntermediateOutputPath)')" />
+    <ItemGroup>
+      <Th09RecordBuildInfoLine Remove="@(Th09RecordBuildInfoLine)" />
+      <Th09RecordBuildInfoLine Include="namespace TH09.Record%3B" />
+      <Th09RecordBuildInfoLine Include="internal static class RecordBuildInfo" />
+      <Th09RecordBuildInfoLine Include="{" />
+      <Th09RecordBuildInfoLine Include="    internal static bool IsDistribution =&gt; $(Th09IsDistLiteral)%3B" />
+      <Th09RecordBuildInfoLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(Th09RecordBuildInfoFile)" Lines="@(Th09RecordBuildInfoLine)"
+                       Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(Th09RecordBuildInfoFile)" />
+      <FileWrites Include="$(Th09RecordBuildInfoFile)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    Recordだけが要る表（本体DBのスキーマの原本 ＋ 突き合わせの分類表）。csharp/Generated/Record/の作成物を取り込む。
+    作成物は手で直す原本で、ビルドでは作り直さない。取り込みをtargetの中に置く理由はDirectory.Build.propsと同じ。
+    全プロジェクトの共通の作成物（csharp/Generated/*.g.cs）に置かないのは、Recordでしか使わない18表ぶんのDDLを全プロジェクトに配ることになるため。
+  -->
+  <Target Name="Th09IncludeRecordGenerated" BeforeTargets="BeforeCompile">
+    <ItemGroup>
+      <Compile Include="$(MSBuildThisFileDirectory)..\Generated\Record\Th09Record*.g.cs" />
+    </ItemGroup>
+  </Target>
+
+</Project>

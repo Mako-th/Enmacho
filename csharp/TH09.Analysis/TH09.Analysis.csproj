@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 既存のLayer 0を読んで検査から突き合わせるツールでもあるのでGUIではなくコンソールにする。
+         CIでも手元でも同じ1コマンドで回せる。 -->
+    <OutputType>Exe</OutputType>
+    <!-- 配るexeをpublishするときはライブラリにする。exeのままだとAOTがProgram.Mainごと検査用の機能を配るexeへ入れる。 -->
+    <OutputType Condition="'$(Th09ToolEntries)' == 'false'">Library</OutputType>
+    <!-- TFMとRIDはcsharp/Directory.Build.propsで決める。ここにバージョンを書かない。 -->
+    <TargetFramework>$(Th09TargetFramework)</TargetFramework>
+    <RuntimeIdentifier>$(Th09RuntimeIdentifier)</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>th09_analysis</AssemblyName>
+    <RootNamespace>TH09.Analysis</RootNamespace>
+    <!-- 配布される本体と同じ条件にする。並べ替えは全部Ordinalでカルチャに依存しない。
+         検査の期待値はコードポイント順なのでOrdinalでしかそろわない。 -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- AOTの警告は抑止せず出させる。抑止すると壊れる場所が見えなくなる。 -->
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="$(MicrosoftDataSqliteVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Layer 0の復号はProjectReferenceの先の実装をそのまま使う。
+         復号器を2つ持つと片方が古くなる。 -->
+    <ProjectReference Include="..\TH09.Layer0\TH09.Layer0.csproj" />
+  </ItemGroup>
+
+  <!--
+    tick語のfloat / 符号付き / flagsの区画と座標リングの枠の並びの表。csharp/Generated/Analysis/の作成物を取り込む。
+    作成物は手で直す原本で、ビルドでは作り直さない。取り込みをtargetの中に置く理由はDirectory.Build.propsと同じ。
+    全プロジェクトの共通の作成物に置かないのは、このプロジェクトでしか使わない表を全プロジェクトに配ることになるため。
+  -->
+  <Target Name="Th09IncludeAnalysisGenerated" BeforeTargets="BeforeCompile">
+    <ItemGroup>
+      <Compile Include="$(MSBuildThisFileDirectory)..\Generated\Analysis\Th09Analysis*.g.cs" />
+    </ItemGroup>
+  </Target>
+
+</Project>

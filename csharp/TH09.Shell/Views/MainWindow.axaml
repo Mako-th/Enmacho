@@ -1,0 +1,1476 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TH09.Shell.ViewModels"
+        xmlns:views="using:TH09.Shell.Views"
+        xmlns:data="using:TH09.Shell.Data"
+        xmlns:l="using:TH09.Shell"
+        x:Class="TH09.Shell.Views.MainWindow"
+        x:DataType="vm:ShellViewModel"
+        Width="1280" Height="800"
+        MinWidth="{x:Static views:ShellLayout.MainMinWidth}"
+        MinHeight="{x:Static views:ShellLayout.MainMinHeight}"
+        Title="{Binding WindowTitle}">
+
+  <Window.Resources>
+    <SolidColorBrush x:Key="ScanNoticeFg">#e0a8a2</SolidColorBrush>
+    <SolidColorBrush x:Key="ScanNoticeHead">#eab7b1</SolidColorBrush>
+    <SolidColorBrush x:Key="ScanNoticeBg">#221d1e</SolidColorBrush>
+    <SolidColorBrush x:Key="ScanNoticeBorder">#4a3434</SolidColorBrush>
+    <SolidColorBrush x:Key="ScanHoldNote">#d9b56a</SolidColorBrush>
+    <SolidColorBrush x:Key="ImportDot">#4aa3ff</SolidColorBrush>
+    <SolidColorBrush x:Key="ScanEndOk">#6bc46d</SolidColorBrush>
+    <SolidColorBrush x:Key="ScanEndWarn">#e3b341</SolidColorBrush>
+    <DataTemplate x:Key="ScanRunOptionTemplate" x:DataType="vm:ScanRunOption">
+      <StackPanel Orientation="Vertical">
+        <TextBlock Text="{Binding Display}" />
+        <TextBlock Classes="note" Text="{Binding ReasonText}"
+                   IsVisible="{Binding !CanChoose}" />
+      </StackPanel>
+    </DataTemplate>
+    <DataTemplate x:Key="ScanOrderOptionTemplate" x:DataType="vm:ScanOrderOption">
+      <TextBlock Text="{Binding Display}" />
+    </DataTemplate>
+  </Window.Resources>
+
+  <Window.Styles>
+    <Style Selector="TextBlock.slabel">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource Sub}" />
+    </Style>
+    <Style Selector="Button.scanchip">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{StaticResource Rule}" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Padding" Value="7,1" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="0,0,4,3" />
+      <Setter Property="Opacity" Value="0.45" />
+    </Style>
+    <Style Selector="Button.scanchip.on">
+      <Setter Property="Background" Value="{StaticResource Raised}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Rule}" />
+      <Setter Property="Foreground" Value="{StaticResource Fg}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Opacity" Value="1.0" />
+    </Style>
+    <Style Selector="Button.scanchip.on:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource Raised}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Rule}" />
+    </Style>
+    <Style Selector="Button.sbulk">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{StaticResource Rule}" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="Padding" Value="7,1" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Margin" Value="4,0,0,0" />
+    </Style>
+  </Window.Styles>
+
+  <Window.DataTemplates>
+    <DataTemplate DataType="vm:PlayTabViewModel"><views:PlayTabView /></DataTemplate>
+    <DataTemplate DataType="vm:HistoryTabViewModel"><views:HistoryTabView /></DataTemplate>
+    <DataTemplate DataType="vm:ReplayTabViewModel"><views:ReplayTabView /></DataTemplate>
+    <DataTemplate DataType="vm:StatsTabViewModel"><views:StatsTabView /></DataTemplate>
+    <DataTemplate DataType="vm:HitWindowViewModel"><views:HitWindowView /></DataTemplate>
+    <DataTemplate DataType="vm:TimelineViewModel"><views:TimelineView /></DataTemplate>
+  </Window.DataTemplates>
+
+  <Grid RowDefinitions="Auto,Auto,*">
+
+    <Border Name="DriveBar" Grid.Row="0"
+            BorderThickness="0,0,0,1" BorderBrush="{StaticResource Line}"
+            Background="{StaticResource Band}" Padding="10,6">
+      <DockPanel LastChildFill="True">
+      <StackPanel Name="DriveButtons" DockPanel.Dock="Left"
+                  Orientation="Horizontal" VerticalAlignment="Center"
+                  Spacing="{x:Static views:ShellLayout.DriveButtonGap}">
+        <Button Name="MonitorToggle" Classes="bar"
+                MinWidth="{x:Static views:ShellLayout.DriveMonitorWidth}"
+                IsEnabled="{Binding Drive.CanToggleMonitor}"
+                Command="{Binding Drive.ToggleMonitorCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Panel Width="11" Height="11" VerticalAlignment="Center">
+              <Ellipse Name="MonitorOnGlyph" IsVisible="{Binding Drive.IsMonitorRunning}"
+                       Width="11" Height="11" Fill="{StaticResource RecordingRed}" />
+              <Rectangle Name="MonitorOffGlyph" IsVisible="{Binding !Drive.IsMonitorRunning}"
+                         Width="9" Height="9" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Fill="{Binding $parent[Button].Foreground}" />
+            </Panel>
+            <TextBlock Text="{Binding Drive.MonitorText}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Name="StreamToggle" Classes="bar"
+                MinWidth="{x:Static views:ShellLayout.DriveStreamWidth}"
+                Command="{Binding ToggleStreamPanelCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Panel Width="11" Height="11" VerticalAlignment="Center">
+              <Ellipse Name="StreamOnGlyph" IsVisible="{Binding IsStreamPanelOpen}"
+                       Width="11" Height="11" Fill="{StaticResource RecordingRed}" />
+              <Rectangle Name="StreamOffGlyph" IsVisible="{Binding !IsStreamPanelOpen}"
+                         Width="9" Height="9" HorizontalAlignment="Center" VerticalAlignment="Center"
+                         Fill="{Binding $parent[Button].Foreground}" />
+            </Panel>
+            <TextBlock Text="{Binding StreamPanelText}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+      <StackPanel Name="DriveButtonsRight" DockPanel.Dock="Right"
+                  Orientation="Horizontal" VerticalAlignment="Center"
+                  Spacing="{x:Static views:ShellLayout.DriveButtonGap}">
+        <Button Name="ReloadAll" Classes="bar"
+                MinWidth="{x:Static views:ShellLayout.DriveReloadWidth}"
+                Command="{Binding ReloadCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Path Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center"
+                  Data="M 11.2,4.2 A 5.2,5.2 0 1 0 11.7,6.9 L 10.2,6.9 A 3.7,3.7 0 1 1 9.8,5.0 L 8.2,6.0 L 12.8,6.6 L 12.8,2.2 Z"
+                  Fill="{Binding $parent[Button].Foreground}" />
+            <TextBlock Text="{l:T リロード}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Name="ScanSettings" Classes="bar"
+                MinWidth="{x:Static views:ShellLayout.DriveScanWidth}"
+                Command="{Binding Drive.OpenScanCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Path Width="12" Height="13" Stretch="Uniform" VerticalAlignment="Center"
+                  Data="M 0,1 L 6,6.5 L 0,12 Z M 6,1 L 12,6.5 L 6,12 Z"
+                  Fill="{Binding $parent[Button].Foreground}" />
+            <TextBlock Text="{l:T 走査}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+        <Button Name="AppSettings" Classes="bar"
+                MinWidth="{x:Static views:ShellLayout.DriveSettingsWidth}"
+                Command="{Binding Drive.OpenSettingsCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Path Width="13" Height="13" Stretch="Uniform" VerticalAlignment="Center"
+                  Data="M 10.80,6.50 L 12.56,7.83 L 11.72,9.84 L 9.54,9.54 L 9.54,9.54 L 9.84,11.72 L 7.83,12.56 L 6.50,10.80 L 6.50,10.80 L 5.17,12.56 L 3.16,11.72 L 3.46,9.54 L 3.46,9.54 L 1.28,9.84 L 0.44,7.83 L 2.20,6.50 L 2.20,6.50 L 0.44,5.17 L 1.28,3.16 L 3.46,3.46 L 3.46,3.46 L 3.16,1.28 L 5.17,0.44 L 6.50,2.20 L 6.50,2.20 L 7.83,0.44 L 9.84,1.28 L 9.54,3.46 L 9.54,3.46 L 11.72,3.16 L 12.56,5.17 L 10.80,6.50 Z M 8.40,6.50 L 8.04,7.62 L 7.09,8.31 L 5.91,8.31 L 4.96,7.62 L 4.60,6.50 L 4.96,5.38 L 5.91,4.69 L 7.09,4.69 L 8.04,5.38 Z"
+                  Fill="{Binding $parent[Button].Foreground}" />
+            <TextBlock Text="{l:T 設定}" VerticalAlignment="Center" />
+          </StackPanel>
+        </Button>
+      </StackPanel>
+        <DockPanel Name="ScanRunning" DockPanel.Dock="Left" LastChildFill="True"
+                   Margin="8,0,0,0"
+                   VerticalAlignment="Center" IsVisible="{Binding Drive.IsScanRunning}">
+          <Panel Width="11" Height="11" Margin="0,0,6,0"
+                 DockPanel.Dock="Left" VerticalAlignment="Center">
+            <Ellipse Name="ScanOnGlyph" IsVisible="{Binding Drive.IsScanRunning}"
+                     Width="11" Height="11" Fill="{StaticResource RecordingRed}" />
+          </Panel>
+          <Button Name="ScanStop" Content="{l:T 停止}" DockPanel.Dock="Right"
+                  VerticalAlignment="Center" Command="{Binding Drive.StopScanCommand}" />
+          <ProgressBar Name="ScanProgressBar" Width="120" Height="10" Margin="0,0,6,0"
+                       DockPanel.Dock="Right" VerticalAlignment="Center"
+                       IsVisible="{Binding Drive.HasScanProgress}"
+                       Minimum="0" Maximum="{Binding Drive.ScanProgressTotal}"
+                       Value="{Binding Drive.ScanProgressCurrent}" />
+          <TextBlock Name="ScanStatusLabel" Text="{Binding Drive.ScanStatusText}"
+                     Margin="0,0,6,0" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+        <DockPanel Name="ImportRunning" DockPanel.Dock="Left" LastChildFill="True"
+                   Margin="8,0,0,0"
+                   VerticalAlignment="Center" IsVisible="{Binding Drive.IsImportBarVisible}">
+          <Panel Width="11" Height="11" Margin="0,0,6,0"
+                 DockPanel.Dock="Left" VerticalAlignment="Center">
+            <Ellipse Name="ImportOnGlyph" Width="11" Height="11" Fill="{StaticResource ImportDot}" />
+          </Panel>
+          <Button Name="ImportStop" Content="{l:T 停止}" DockPanel.Dock="Right"
+                  VerticalAlignment="Center" Command="{Binding Drive.StopImportCommand}" />
+          <ProgressBar Name="ImportProgressBar" Width="120" Height="10" Margin="0,0,6,0"
+                       DockPanel.Dock="Right" VerticalAlignment="Center"
+                       IsVisible="{Binding Drive.HasImportProgress}"
+                       Minimum="0" Maximum="{Binding Drive.ImportProgressTotal}"
+                       Value="{Binding Drive.ImportProgressCurrent}" />
+          <TextBlock Name="ImportStatusLabel" Text="{Binding Drive.ImportBarText}"
+                     Margin="0,0,6,0" VerticalAlignment="Center"
+                     TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+        <TextBlock Name="DriveLastResult" Classes="note" Text="{Binding Drive.LastResultText}"
+                   VerticalAlignment="Center"
+                   Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+
+    <Border Name="UpdateNoticeBar" Grid.Row="1"
+            IsVisible="{Binding IsUpdateNoticeVisible}"
+            BorderThickness="0,0,0,1" BorderBrush="{StaticResource Line}"
+            Background="{StaticResource GroupBand}" Padding="10,6">
+      <DockPanel LastChildFill="True">
+        <Button Name="UpdateNoticeClose" Classes="bar" Content="{l:T 閉じる}" DockPanel.Dock="Right"
+                Command="{Binding CloseUpdateNoticeCommand}" />
+        <TextBlock Name="UpdateNoticeText" Text="{Binding UpdateNoticeText}"
+                   VerticalAlignment="Center" Margin="0,0,10,0"
+                   TextTrimming="CharacterEllipsis" />
+      </DockPanel>
+    </Border>
+
+    <Grid Grid.Row="2">
+
+    <TabControl Name="Tabs"
+                ItemsSource="{Binding Tabs}"
+                SelectedItem="{Binding SelectedTab}"
+                IsVisible="{Binding !IsDetailOpen}">
+      <TabControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:TabViewModelBase">
+          <TextBlock Text="{Binding Title}" />
+        </DataTemplate>
+      </TabControl.ItemTemplate>
+    </TabControl>
+
+    <Border Name="DetailHost" IsVisible="{Binding IsDetailOpen}">
+      <views:ReplayDetailView Name="DetailView" DataContext="{Binding Detail}" />
+    </Border>
+
+    </Grid>
+
+    <Border Name="ScanForm" Grid.Row="0" Grid.RowSpan="3"
+            IsVisible="{Binding Drive.IsScanFormOpen}" Background="{StaticResource Scrim}">
+      <Border Name="ScanFormPanel" Background="{StaticResource Cushion1}" BorderBrush="{StaticResource Rule}" BorderThickness="1"
+              CornerRadius="4" Padding="20" Width="{x:Static views:ShellLayout.ScanFormWidth}"
+              Margin="0,20"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <DockPanel LastChildFill="True">
+        <StackPanel Name="ScanFormBottom" DockPanel.Dock="Bottom" Orientation="Vertical" Spacing="10"
+                    Margin="0,10,0,0">
+          <DockPanel LastChildFill="False">
+            <StackPanel Name="ScanFormImportProgress" DockPanel.Dock="Left" Orientation="Horizontal"
+                        Spacing="8" VerticalAlignment="Center"
+                        IsVisible="{Binding Drive.IsScanFormImportVisible}">
+              <Ellipse Width="9" Height="9" Fill="{StaticResource ImportDot}" VerticalAlignment="Center" />
+              <TextBlock Name="ScanFormImportLabel" Text="{Binding Drive.ImportFormText}"
+                         VerticalAlignment="Center" />
+              <ProgressBar Name="ScanFormImportBar" Width="200" Height="8" VerticalAlignment="Center"
+                           IsVisible="{Binding Drive.HasImportProgress}"
+                           Minimum="0" Maximum="{Binding Drive.ImportProgressTotal}"
+                           Value="{Binding Drive.ImportProgressCurrent}" />
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+              <Button Name="ScanStart" Classes="bar" Content="{l:T 走査準備}" MinWidth="120"
+                      Command="{Binding Drive.RequestScanRunCommand}"
+                      IsEnabled="{Binding Drive.CanStartScan}" />
+              <Button Name="ScanClose" Classes="bar" Content="{l:T 閉じる}" MinWidth="80"
+                      Command="{Binding Drive.CloseScanCommand}" />
+            </StackPanel>
+          </DockPanel>
+          <TextBlock Name="ScanImportBlockNote" Text="{Binding Drive.ImportBlocksScanText}"
+                     IsVisible="{Binding Drive.IsScanFormImportVisible}" FontSize="12"
+                     Foreground="{StaticResource ScanHoldNote}" HorizontalAlignment="Right" />
+        </StackPanel>
+        <Border Name="ScanSaveDataNotice" DockPanel.Dock="Right" IsVisible="{Binding Drive.Scan.ShowSaveDataNotice}"
+                Width="{x:Static views:ShellLayout.ScanNoticeWidth}" Margin="14,0,0,0" VerticalAlignment="Top"
+                Background="{StaticResource ScanNoticeBg}" BorderBrush="{StaticResource ScanNoticeBorder}"
+                BorderThickness="1" CornerRadius="6" Padding="14,12">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Orientation="Vertical" Spacing="6">
+              <TextBlock Name="ScanSaveDataNoticeHeader" Text="{Binding Drive.Scan.SaveDataNoticeHeader}"
+                         FontWeight="Bold" Foreground="{StaticResource ScanNoticeHead}" />
+              <TextBlock Name="ScanSaveDataNoticeBody" Text="{Binding Drive.Scan.SaveDataNoticeBody}"
+                         FontSize="12" LineHeight="19" TextWrapping="Wrap"
+                         Foreground="{StaticResource ScanNoticeFg}" />
+            </StackPanel>
+          </ScrollViewer>
+        </Border>
+        <ScrollViewer Name="ScanFormItems" HorizontalScrollBarVisibility="Disabled">
+          <StackPanel Orientation="Vertical" Spacing="8" Margin="0,0,12,0">
+            <TextBlock Text="{Binding Drive.ScanFormHeader}" FontWeight="Bold" />
+
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10"
+                  RowSpacing="6">
+              <TextBlock Grid.Row="0" Grid.Column="0" Classes="slabel" Text="{l:T 走査モード}"
+                         VerticalAlignment="Top" Margin="0,6,0,0" />
+              <StackPanel Grid.Row="0" Grid.Column="1" Orientation="Vertical" Spacing="3">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                <ComboBox Name="ScanRunBox" MinWidth="260" HorizontalAlignment="Left"
+                          ItemsSource="{Binding Drive.Scan.RunOptions}"
+                          SelectedItem="{Binding Drive.Scan.SelectedRun}"
+                          ItemTemplate="{StaticResource ScanRunOptionTemplate}">
+                  <ComboBox.Styles>
+                    <Style Selector="ComboBoxItem" x:DataType="vm:ScanRunOption">
+                      <Setter Property="IsEnabled" Value="{Binding CanChoose}" />
+                    </Style>
+                  </ComboBox.Styles>
+                </ComboBox>
+                <TextBlock Classes="slabel" Text="{l:T 処理順}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                <ComboBox Name="ScanOrderBox" MinWidth="180"
+                          ItemsSource="{Binding Drive.Scan.OrderOptions}"
+                          SelectedItem="{Binding Drive.Scan.SelectedOrder}"
+                          ItemTemplate="{StaticResource ScanOrderOptionTemplate}" />
+                </StackPanel>
+                <TextBlock Name="ScanRunBlocked" Classes="slabel" TextWrapping="Wrap"
+                           Text="{Binding Drive.Scan.BlockedRunsText}"
+                           IsVisible="{Binding Drive.Scan.ShowBlockedRuns}" />
+              </StackPanel>
+              <TextBlock Grid.Row="1" Grid.Column="0" Classes="slabel"
+                         Text="{l:T 対象フォルダ}" VerticalAlignment="Top" Margin="0,4,0,0" />
+              <Grid Grid.Row="1" Grid.Column="1" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <ListBox Classes="box" Grid.Column="0" Name="ScanDirectories" MinHeight="72" MaxHeight="120"
+                         ItemsSource="{Binding Drive.Scan.Directories}"
+                         SelectedItem="{Binding Drive.Scan.SelectedDirectory}" />
+                <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="4"
+                            VerticalAlignment="Top">
+                  <Button Name="ScanAddDirectory" Classes="bar" Content="{l:T 追加…}" MinWidth="80"
+                          Click="OnAddScanDirectory" />
+                  <Button Name="ScanRemoveDirectory" Classes="bar" Content="{l:T 外す}" MinWidth="80"
+                          Command="{Binding Drive.Scan.RemoveDirectoryCommand}"
+                          IsEnabled="{Binding Drive.Scan.CanRemoveDirectory}" />
+                  <Button Name="ScanRemoveAllDirectories" Classes="bar" Content="{l:T すべて外す}" MinWidth="80"
+                          Command="{Binding Drive.Scan.RemoveAllDirectoriesCommand}"
+                          IsEnabled="{Binding Drive.Scan.CanRemoveAllDirectories}" />
+                  <TextBlock Classes="slabel" Text="{l:T 1つ以上必要}" />
+                </StackPanel>
+              </Grid>
+              <StackPanel Grid.Row="2" Grid.Column="1" Spacing="2">
+                <TextBlock Name="ScanFolderPickError" Classes="note" TextWrapping="Wrap"
+                           Text="{Binding Drive.Scan.FolderPickError}" IsVisible="{Binding Drive.Scan.HasFolderPickError}" />
+                <TextBlock Name="ScanDirsSaveError" Classes="note" TextWrapping="Wrap"
+                           Text="{Binding Drive.Scan.ScanDirsSaveError}" IsVisible="{Binding Drive.Scan.HasScanDirsSaveError}" />
+              </StackPanel>
+            </Grid>
+
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="24">
+              <Grid Grid.Column="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T モード}" />
+                <ItemsControl Grid.Column="1" Name="ScanModeChips"
+                              ItemsSource="{Binding Drive.Scan.ModeChips}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ScanPickChip">
+                      <Button Classes="scanchip" Classes.on="{Binding IsSelected}"
+                              Content="{Binding Display}"
+                              Command="{Binding $parent[ItemsControl].((vm:ShellViewModel)DataContext).Drive.Scan.ToggleChipCommand}"
+                              CommandParameter="{Binding}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                  <Button Classes="sbulk" Content="{l:T すべて}"
+                          Command="{Binding Drive.Scan.SelectAllModesCommand}" />
+                  <Button Classes="sbulk" Content="{l:T 解除}"
+                          Command="{Binding Drive.Scan.ClearModesCommand}" />
+                </StackPanel>
+              </Grid>
+              <Grid Grid.Column="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T 対戦区分}" />
+                <ItemsControl Grid.Column="1" Name="ScanMatchKindChips"
+                              ItemsSource="{Binding Drive.Scan.MatchKindChips}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ScanPickChip">
+                      <Button Classes="scanchip" Classes.on="{Binding IsSelected}"
+                              Content="{Binding Display}"
+                              Command="{Binding $parent[ItemsControl].((vm:ShellViewModel)DataContext).Drive.Scan.ToggleChipCommand}"
+                              CommandParameter="{Binding}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                  <Button Classes="sbulk" Content="{l:T すべて}"
+                          Command="{Binding Drive.Scan.SelectAllMatchKindsCommand}" />
+                  <Button Classes="sbulk" Content="{l:T 解除}"
+                          Command="{Binding Drive.Scan.ClearMatchKindsCommand}" />
+                </StackPanel>
+              </Grid>
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+              <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T 難易度}" />
+              <ItemsControl Grid.Column="1" Name="ScanDifficultyChips"
+                            ItemsSource="{Binding Drive.Scan.DifficultyChips}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ScanPickChip">
+                    <Button Classes="scanchip" Classes.on="{Binding IsSelected}"
+                            Content="{Binding Display}"
+                            Command="{Binding $parent[ItemsControl].((vm:ShellViewModel)DataContext).Drive.Scan.ToggleChipCommand}"
+                            CommandParameter="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                <Button Classes="sbulk" Content="{l:T すべて}"
+                        Command="{Binding Drive.Scan.SelectAllDifficultiesCommand}" />
+                <Button Classes="sbulk" Content="{l:T 解除}"
+                        Command="{Binding Drive.Scan.ClearDifficultiesCommand}" />
+              </StackPanel>
+            </Grid>
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+              <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T キャラ}" />
+              <ItemsControl Grid.Column="1" Name="ScanCharacterChips"
+                            ItemsSource="{Binding Drive.Scan.CharacterChips}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:ScanPickChip">
+                    <Button Classes="scanchip" Classes.on="{Binding IsSelected}"
+                            Content="{Binding Display}"
+                            Command="{Binding $parent[ItemsControl].((vm:ShellViewModel)DataContext).Drive.Scan.ToggleChipCommand}"
+                            CommandParameter="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                <Button Classes="sbulk" Content="{l:T すべて}"
+                        Command="{Binding Drive.Scan.SelectAllCharactersCommand}" />
+                <Button Classes="sbulk" Content="{l:T 解除}"
+                        Command="{Binding Drive.Scan.ClearCharactersCommand}" />
+              </StackPanel>
+            </Grid>
+
+            <WrapPanel Orientation="Horizontal">
+              <CheckBox Name="ScanOwnOnly" Content="{l:T 自分のリプレイのみ}" Margin="0,0,16,0"
+                        IsChecked="{Binding Drive.Scan.OwnOnly}" />
+              <CheckBox Name="ScanNoRecurse" Content="{l:T フォルダ直下のみ}" Margin="0,0,16,0"
+                        IsChecked="{Binding Drive.Scan.NoRecurse}" />
+              <CheckBox Name="ScanIncludeHigan" Content="{l:T HiganRToolリプレイも走査}" Margin="0,0,16,0"
+                        IsChecked="{Binding Drive.Scan.IncludeHigan}" />
+              <CheckBox Name="ScanIncludeThprac" Content="{l:T thpracリプレイも走査}" Margin="0,0,16,0"
+                        IsChecked="{Binding Drive.Scan.IncludeThprac}" />
+              <CheckBox Name="ScanSkipUnrepairedHigan" Content="{l:T HiganRTool v1.0.0以前で保存した未修復のリプレイを除外}"
+                        IsEnabled="{Binding Drive.Scan.IncludeHigan}"
+                        IsChecked="{Binding Drive.Scan.SkipUnrepairedHigan}" />
+            </WrapPanel>
+            <WrapPanel Orientation="Horizontal">
+              <CheckBox Name="ScanSaveDataBackup" Content="{l:T 走査の前後でセーブデータをバックアップして比較}" Margin="0,0,16,0"
+                        IsChecked="{Binding Drive.Scan.BackupSaveData}" />
+              <CheckBox Name="ScanBackup" Content="{l:T 走査前バックアップ}" Margin="0,0,16,0"
+                        IsChecked="{Binding Drive.Scan.Backup}" />
+              <CheckBox Name="ScanDropOldBackups" Content="{l:T 前回バックアップの削除}"
+                        IsEnabled="{Binding Drive.Scan.Backup}"
+                        IsChecked="{Binding Drive.Scan.DropOldBackups}" />
+            </WrapPanel>
+            <WrapPanel Orientation="Horizontal">
+              <CheckBox Name="ScanNoDraw" Content="{l:T 走査中はゲームの音と描画を止める}" Margin="0,0,20,0"
+                        IsChecked="{Binding Drive.Scan.NoDraw}" />
+              <TextBlock Classes="slabel" Text="{l:T 速さの上限（fps）}" VerticalAlignment="Center" Margin="0,0,8,0" />
+              <TextBox Name="ScanFps" Width="80" Text="{Binding Drive.Scan.FpsText}" Margin="0,0,8,0" />
+              <TextBlock Classes="slabel" Text="{l:T 等速は60、0は上限なし}" VerticalAlignment="Center" />
+            </WrapPanel>
+
+            <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="10"
+                  RowSpacing="6">
+              <TextBlock Grid.Row="0" Grid.Column="0" Classes="slabel" Text="{l:T 最小ステージ数}" />
+              <TextBox Grid.Row="0" Grid.Column="1" Name="ScanMinStages" Watermark="{l:T 空欄で絞り込みなし}"
+                       Text="{Binding Drive.Scan.MinStagesText}" />
+              <TextBlock Grid.Row="0" Grid.Column="2" Classes="slabel" Text="{l:T 対象上限本数}" />
+              <TextBox Grid.Row="0" Grid.Column="3" Name="ScanMaxCount" Watermark="{l:T 空欄で上限なし}"
+                       Text="{Binding Drive.Scan.MaxCountText}" />
+              <TextBlock Grid.Row="1" Grid.Column="0" Classes="slabel" Text="{l:T 総時間上限（分）}" />
+              <TextBox Grid.Row="1" Grid.Column="1" Name="ScanMaxMinutes" Watermark="{l:T 空欄で上限なし}"
+                       Text="{Binding Drive.Scan.MaxMinutesText}" />
+              <TextBlock Grid.Row="1" Grid.Column="2" Classes="slabel"
+                         Text="{l:T 'Layer 0バージョン以上をスキップ'}" />
+              <TextBox Grid.Row="1" Grid.Column="3" Name="ScanMinRecordVersion" Watermark="{l:T 空欄でスキップなし}"
+                       Text="{Binding Drive.Scan.MinRecordVersionText}" />
+            </Grid>
+
+            <StackPanel Orientation="Vertical" Spacing="6">
+              <CheckBox Name="ScanHitWindowsFromConfig" Content="{l:T 被弾窓設定に準拠}"
+                        IsChecked="{Binding Drive.Scan.HitWindowsFromConfig}" />
+              <StackPanel Name="ScanHitWindowOverride" Orientation="Vertical" Spacing="6"
+                          Margin="20,0,0,0"
+                          IsEnabled="{Binding !Drive.Scan.HitWindowsFromConfig}">
+                <WrapPanel Orientation="Horizontal">
+                  <CheckBox Name="ScanHitWindows" Content="{l:T 被弾窓取得}" Margin="0,0,16,0"
+                            IsChecked="{Binding Drive.Scan.HitWindows}" />
+                  <CheckBox Name="ScanHitWindowQuick" Margin="0,0,16,0"
+                            Content="{l:T クイックカードアタックも被弾窓起点}"
+                            IsChecked="{Binding Drive.Scan.HitWindowQuick}" />
+                  <TextBlock Classes="slabel" Text="{l:T 被弾窓の前（tick）}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <TextBox Name="ScanHitWindowBefore" Width="70" Margin="0,0,16,0"
+                           Text="{Binding Drive.Scan.HitWindowBeforeText}" />
+                  <TextBlock Classes="slabel" Text="{l:T 被弾窓の後（tick）}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <TextBox Name="ScanHitWindowAfter" Width="70"
+                           Text="{Binding Drive.Scan.HitWindowAfterText}" />
+                </WrapPanel>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T 被弾窓取得モード}" />
+                  <ItemsControl Grid.Column="1" Name="ScanHitWindowScopes"
+                                ItemsSource="{Binding Drive.Scan.HitWindowScopes}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:ScanScopeChip">
+                        <CheckBox Content="{Binding Display}" IsChecked="{Binding IsOn}"
+                                  Margin="0,0,12,0" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </Grid>
+              </StackPanel>
+            </StackPanel>
+
+          </StackPanel>
+        </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Border>
+
+    <Border Name="SettingsForm" Grid.Row="0" Grid.RowSpan="3"
+            IsVisible="{Binding Drive.IsSettingsFormOpen}" Background="{StaticResource Scrim}">
+      <Border Name="SettingsPanel" Background="{StaticResource Cushion1}" BorderBrush="{StaticResource Rule}" BorderThickness="1"
+              CornerRadius="4" Padding="20" MaxWidth="760" MaxHeight="720"
+              MinWidth="620" MinHeight="400"
+              HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+        <DockPanel LastChildFill="True">
+
+          <StackPanel DockPanel.Dock="Top" Orientation="Vertical" Spacing="4" Margin="0,0,0,6">
+            <TextBlock Text="{Binding Drive.Settings.Header}" FontWeight="Bold" />
+            <TextBlock Classes="slabel" Text="{Binding Drive.Settings.ConfigPathText}"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Vertical" Spacing="8" Margin="0,10,0,0">
+            <TextBlock Name="SettingsSaveResult" Classes="label" Text="{Binding Drive.Settings.SaveResultText}"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding Drive.Settings.HasSaveResult}" />
+            <TextBlock Name="SettingsNotes" Classes="note" Text="{Binding Drive.Settings.NotesText}"
+                       TextWrapping="Wrap"
+                       IsVisible="{Binding Drive.Settings.HasNotes}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+              <Button Name="SettingsSave" Classes="bar" Content="{l:T 保存}" MinWidth="90"
+                      Command="{Binding Drive.Settings.SaveCommand}" />
+              <Button Name="SettingsClose" Classes="bar" Content="{l:T 閉じる}" MinWidth="80"
+                      Command="{Binding Drive.CloseSettingsCommand}" />
+            </StackPanel>
+          </StackPanel>
+
+          <TabControl Name="SettingsTabs">
+
+            <TabItem Name="SettingsTabBasic" Header="{l:T 基本}">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Vertical" Spacing="10" Margin="0,10,12,0">
+
+                  <StackPanel Orientation="Vertical" Spacing="4"
+                              IsVisible="{Binding Drive.Settings.ShowUiLangRow}">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                      <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T 表示言語}" />
+                      <ComboBox Grid.Column="1" Name="SetUiLang" MinWidth="200"
+                                HorizontalAlignment="Left"
+                                ItemsSource="{Binding Drive.Settings.UiLangChoices}"
+                                SelectedIndex="{Binding Drive.Settings.UiLangIndex}">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate x:DataType="vm:SettingUiLangChoice">
+                            <TextBlock Text="{Binding Display}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </Grid>
+                    <TextBlock Name="SetUiLangNote" Classes="slabel" Text="{l:T 再起動すると反映されます}" />
+                  </StackPanel>
+
+                  <CheckBox Name="SetAutoMonitorOnGame"
+                            Content="{l:T 監視を自動でオン・オフ（花映塚の自動検出）}"
+                            IsChecked="{Binding Drive.Settings.AutoMonitorOnGame}" />
+
+                  <CheckBox Name="SetWatchReplaysWithMonitor"
+                            Content="{l:T 監視のオン・オフに合わせてReplay保存監視も切り替え}"
+                            IsChecked="{Binding Drive.Settings.WatchReplaysWithMonitor}" />
+
+                  <CheckBox Name="SetRecordReplayPlayback" Content="{l:T リプレイ再生も記録}"
+                            IsChecked="{Binding Drive.Settings.RecordReplayPlayback}" />
+
+                  <CheckBox Name="SetAutoImportOnStart"
+                            Content="{l:T 起動時に新しいリプレイを自動で登録}"
+                            IsChecked="{Binding Drive.Settings.AutoImportOnStart}" />
+
+                  <StackPanel Orientation="Vertical" Spacing="2">
+                    <StackPanel Orientation="Horizontal" Spacing="16">
+                      <CheckBox Name="SetLogDetail"
+                                Content="{l:T 詳細ログ}"
+                                IsVisible="{Binding Drive.Settings.ShowLogDetailRow}"
+                                IsChecked="{Binding Drive.Settings.LogDetail}" />
+                      <Button Name="SetOpenLog" Classes="bar" Content="{l:T ログフォルダ表示}"
+                              Click="OnOpenLogFolder" />
+                    </StackPanel>
+                    <TextBlock Name="SetLogDetailNote" Classes="slabel" TextWrapping="Wrap"
+                               IsVisible="{Binding Drive.Settings.ShowLogDetailRow}"
+                               Text="{l:T 走査1本ごとの詳細な経過も記録します。}" />
+                  </StackPanel>
+
+                  <TextBlock Classes="slabel"
+                             Text="{l:T プレイヤー名（複数可。1つもない場合は「自分のリプレイ」を判定しません）}" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <ListBox Classes="box" Grid.Column="0" Name="SetOwnPlayerNames" Height="90"
+                             ItemsSource="{Binding Drive.Settings.OwnPlayerNames}"
+                             SelectedIndex="{Binding Drive.Settings.SelectedOwnPlayerNameIndex}" />
+                    <Button Grid.Column="1" Name="SetOwnPlayerNameRemove" Classes="bar" Content="{l:T 外す}"
+                            VerticalAlignment="Top" MinWidth="80"
+                            IsEnabled="{Binding Drive.Settings.CanRemoveOwnPlayerName}"
+                            Command="{Binding Drive.Settings.RemoveOwnPlayerNameCommand}" />
+                  </Grid>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <TextBox Grid.Column="0" Name="SetOwnPlayerNameDraft"
+                             Text="{Binding Drive.Settings.OwnPlayerNameDraft}" />
+                    <Button Grid.Column="1" Name="SetOwnPlayerNameAdd" Classes="bar" Content="{l:T 追加}" MinWidth="80"
+                            Command="{Binding Drive.Settings.AddOwnPlayerNameCommand}" />
+                  </Grid>
+                  <TextBlock Name="SetOwnPlayerNameNote" Classes="slabel" TextWrapping="Wrap"
+                             Text="{Binding Drive.Settings.OwnPlayerNameNote}"
+                             IsVisible="{Binding Drive.Settings.HasOwnPlayerNameNote}" />
+                  <TextBlock Name="SetOwnNameExplain" Classes="slabel" TextWrapping="Wrap"
+                             Text="{x:Static data:ReplayOwnLabels.OwnNameExplainText}" />
+                  <CheckBox Name="SetOwnNameCaseSensitive"
+                            Content="{x:Static data:ReplayOwnLabels.CaseSensitiveText}"
+                            IsChecked="{Binding Drive.Settings.OwnNameCaseSensitive}" />
+                  <TextBlock Classes="slabel" TextWrapping="Wrap"
+                             Text="{l:T 登録済みのリプレイには、上段の「リロード」を押すと反映されます。}" />
+
+                  <TextBlock Classes="slabel" Text="{l:T ゲームフォルダ}" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Name="SetGameDir" TextWrapping="Wrap"
+                               VerticalAlignment="Center"
+                               Text="{Binding Drive.Settings.GameDirDisplayText}" />
+                    <Button Grid.Column="1" Name="SettingsPickGameDir" Classes="bar" Content="{l:T 選択…}"
+                            MinWidth="80" Click="OnPickGameDir" />
+                  </Grid>
+                  <TextBlock Name="SetGameDirNote" Classes="slabel" TextWrapping="Wrap"
+                             Text="{Binding Drive.Settings.GameDirNote}"
+                             IsVisible="{Binding Drive.Settings.HasGameDirNote}" />
+
+                  <TextBlock Classes="slabel" Text="{l:T ユーザーデータ}" />
+                  <TextBlock Name="SetUserDataDir" TextWrapping="Wrap"
+                             Text="{Binding Drive.Settings.UserDataDirDisplayText}" />
+
+                  <TextBlock Classes="slabel" Text="{l:T 追加の置き場（複数可）}" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <ListBox Classes="box" Grid.Column="0" Name="SetExtraReplayDirs" Height="70"
+                             ItemsSource="{Binding Drive.Settings.ExtraReplayDirs}"
+                             SelectedIndex="{Binding Drive.Settings.SelectedExtraReplayDirIndex}" />
+                    <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="6">
+                      <Button Name="SettingsAddExtraReplayDir" Classes="bar" Content="{l:T 追加…}"
+                              MinWidth="80" Click="OnAddExtraReplayDir" />
+                      <Button Name="SetExtraReplayDirRemove" Classes="bar" Content="{l:T 外す}"
+                              MinWidth="80"
+                              IsEnabled="{Binding Drive.Settings.CanRemoveExtraReplayDir}"
+                              Command="{Binding Drive.Settings.RemoveExtraReplayDirCommand}" />
+                    </StackPanel>
+                  </Grid>
+
+                  <TextBlock Classes="slabel" TextWrapping="Wrap"
+                             Text="{l:T リプレイの登録では、この3つのフォルダをすべて対象にします。}" />
+
+                  <TextBlock Classes="slabel" Text="{x:Static data:ReplayOwnLabels.OwnDirsHeaderText}" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <ListBox Classes="box" Grid.Column="0" Name="SetOwnReplayDirs" Height="70"
+                             ItemsSource="{Binding Drive.Settings.OwnReplayDirs}"
+                             SelectedIndex="{Binding Drive.Settings.SelectedOwnReplayDirIndex}" />
+                    <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="6">
+                      <Button Name="SettingsAddOwnReplayDir" Classes="bar" Content="{l:T 追加…}"
+                              MinWidth="80" Click="OnAddOwnReplayDir" />
+                      <Button Name="SetOwnReplayDirRemove" Classes="bar" Content="{l:T 外す}"
+                              MinWidth="80"
+                              IsEnabled="{Binding Drive.Settings.CanRemoveOwnReplayDir}"
+                              Command="{Binding Drive.Settings.RemoveOwnReplayDirCommand}" />
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock Classes="slabel" TextWrapping="Wrap"
+                             Text="{x:Static data:ReplayOwnLabels.OwnDirsNoteText}" />
+
+                  <TextBlock Classes="slabel" Text="{x:Static data:ReplayOwnLabels.ExcludedHeaderText}" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <ListBox Classes="box" Grid.Column="0" Name="SetExcludedReplays" Height="90"
+                             ItemsSource="{Binding Drive.Settings.ExcludedReplays}"
+                             SelectedIndex="{Binding Drive.Settings.SelectedExcludedReplayIndex}">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ExcludedReplayRow">
+                          <TextBlock Text="{Binding Text}" />
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                    <Button Grid.Column="1" Name="SetExcludedReplayRemove" Classes="bar" Content="{l:T 外す}"
+                            VerticalAlignment="Top" MinWidth="80"
+                            IsEnabled="{Binding Drive.Settings.CanRemoveExcludedReplay}"
+                            Command="{Binding Drive.Settings.RemoveExcludedReplayCommand}" />
+                  </Grid>
+                  <TextBlock Name="SetExcludedEmpty" Classes="slabel"
+                             Text="{x:Static vm:AppSettingsViewModel.ExcludedEmptyShownText}"
+                             IsVisible="{Binding Drive.Settings.ExcludedIsEmpty}" />
+                  <TextBlock Name="SetExcludedSaveNote" Classes="slabel" TextWrapping="Wrap"
+                             Text="{x:Static data:ReplayOwnLabels.ExcludedSaveNoteText}" />
+                  <TextBlock Classes="slabel" TextWrapping="Wrap"
+                             Text="{x:Static data:ReplayOwnLabels.ExcludedNoteText}" />
+                  <TextBlock Classes="slabel" TextWrapping="Wrap"
+                             Text="{x:Static data:ReplayOwnLabels.ExcludedWhereText}" />
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+
+            <TabItem Name="SettingsTabScan" Header="{l:T 走査}">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Vertical" Spacing="10" Margin="0,10,12,0">
+
+                  <TextBlock Name="SetScanInitialNote" Classes="slabel" TextWrapping="Wrap"
+                             Text="{l:T 走査のウィンドウの初期値です。走査のウィンドウで変更した値はその回のみ適用され、ここには保存されません。}" />
+
+                  <CheckBox Name="SetScanIncludeHigan" Content="{l:T HiganRToolリプレイも走査}"
+                            IsChecked="{Binding Drive.Settings.ScanIncludeHigan}" />
+                  <CheckBox Name="SetScanIncludeThprac" Content="{l:T thpracリプレイも走査}"
+                            IsChecked="{Binding Drive.Settings.ScanIncludeThprac}" />
+
+                  <StackPanel Orientation="Vertical" Spacing="2">
+                    <CheckBox Name="SetScanSkipUnrepairedHigan"
+                              Content="{l:T HiganRTool v1.0.0以前で保存した未修復のリプレイを除外}"
+                              IsChecked="{Binding Drive.Settings.ScanSkipUnrepairedHigan}" />
+                    <TextBlock Name="SetScanSkipUnrepairedHiganNote" Classes="slabel" TextWrapping="Wrap"
+                               Text="{l:T 「HiganRToolリプレイも走査」を選択したときに適用されます。リプレイ修復ツールで修復したリプレイは走査します。}" />
+                  </StackPanel>
+
+                  <StackPanel Orientation="Vertical" Spacing="4">
+                    <CheckBox Name="SetScanNoDraw"
+                              Content="{l:T 走査中はゲームの音と描画を止める}"
+                              IsChecked="{Binding Drive.Settings.ScanNoDraw}" />
+                    <TextBlock Name="SetScanNoDrawNote" Classes="slabel" TextWrapping="Wrap"
+                               Text="{l:T 走査が大幅に速くなります。走査が終わるまでゲームの画面は止まって見え、効果音もBGMも鳴りません。}" />
+                    <Grid ColumnDefinitions="Auto,90" RowDefinitions="Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+                      <TextBlock Grid.Row="0" Grid.Column="0" Classes="slabel" Text="{l:T 走査の速さの上限（通常）}" />
+                      <TextBox Grid.Row="0" Grid.Column="1" Name="SetScanFps"
+                               Text="{Binding Drive.Settings.ScanFpsText}" />
+                      <TextBlock Grid.Row="1" Grid.Column="0" Classes="slabel" Text="{l:T 走査の速さの上限（音と描画を止めるとき）}" />
+                      <TextBox Grid.Row="1" Grid.Column="1" Name="SetScanFpsNoDraw"
+                               Text="{Binding Drive.Settings.ScanFpsNoDrawText}" />
+                    </Grid>
+                    <TextBlock Name="SetScanFpsNote" Classes="slabel" TextWrapping="Wrap"
+                               Text="{l:T 単位はfpsです（等速は60、0は上限なし）。速くするほどPCに負荷がかかります。}" />
+                  </StackPanel>
+
+                  <CheckBox Name="SetScanSaveDataBackup"
+                            Content="{l:T 走査の前後でセーブデータをバックアップして比較}"
+                            IsChecked="{Binding Drive.Settings.ScanSaveDataBackup}" />
+
+                  <CheckBox Name="SetBackupKeepOne"
+                            Content="{l:T 完成したバックアップを1つだけ残す（未完成のバックアップは削除）}"
+                            IsChecked="{Binding Drive.Settings.BackupKeepOne}" />
+
+                  <TextBlock Classes="slabel" Text="{l:T バックアップ}" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <ListBox Classes="box" Grid.Column="0" Name="SetBackupList" Height="90"
+                             ItemsSource="{Binding Drive.Settings.Backups.Rows}"
+                             SelectedIndex="{Binding Drive.Settings.Backups.SelectedIndex}" />
+                    <StackPanel Grid.Column="1" Spacing="6">
+                      <Button Name="SetBackupRemove" Classes="bar" Content="{l:T 削除}" MinWidth="80"
+                              IsEnabled="{Binding Drive.Settings.Backups.CanRemove}"
+                              Command="{Binding Drive.Settings.Backups.RemoveCommand}" />
+                      <Button Name="SetBackupReload" Classes="bar" Content="{l:T リロード}" MinWidth="80"
+                              Command="{Binding Drive.Settings.Backups.RefreshCommand}" />
+                    </StackPanel>
+                  </Grid>
+                  <TextBlock Name="SetBackupEmpty" Classes="slabel" Text="{Binding Drive.Settings.Backups.EmptyLabel}"
+                             IsVisible="{Binding Drive.Settings.Backups.IsEmpty}" />
+                  <TextBlock Name="SetBackupSummary" Classes="slabel" TextWrapping="Wrap"
+                             Text="{Binding Drive.Settings.Backups.SummaryText}" />
+                  <TextBlock Name="SetBackupBlocked" Classes="slabel" TextWrapping="Wrap"
+                             Text="{Binding Drive.Settings.Backups.BlockedText}"
+                             IsVisible="{Binding Drive.Settings.Backups.HasBlocked}" />
+                  <TextBlock Name="SetBackupResult" Classes="slabel" TextWrapping="Wrap"
+                             Text="{Binding Drive.Settings.Backups.ResultText}" />
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+
+            <TabItem Name="SettingsTabHitWindow" Header="{l:T 被弾窓}">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Vertical" Spacing="10" Margin="0,10,12,0">
+
+                  <WrapPanel Orientation="Horizontal">
+                    <CheckBox Name="SetHitWindows" Content="{l:T 被弾窓取得}" Margin="0,0,16,0"
+                              IsChecked="{Binding Drive.Settings.HitWindows}" />
+                    <CheckBox Name="SetHitWindowQuick" Content="{l:T クイックカードアタックも被弾窓起点}"
+                              IsChecked="{Binding Drive.Settings.HitWindowQuick}" />
+                  </WrapPanel>
+
+                  <Grid ColumnDefinitions="Auto,*,Auto,*" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T 被弾窓の前（tick）}" />
+                    <TextBox Grid.Column="1" Name="SetHitWindowBefore"
+                             Text="{Binding Drive.Settings.HitWindowBeforeText}" />
+                    <TextBlock Grid.Column="2" Classes="slabel" Text="{l:T 被弾窓の後（tick）}" />
+                    <TextBox Grid.Column="3" Name="SetHitWindowAfter"
+                             Text="{Binding Drive.Settings.HitWindowAfterText}" />
+                  </Grid>
+
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T 被弾窓取得モード}" />
+                    <ItemsControl Grid.Column="1" Name="SetHitWindowScopes"
+                                  ItemsSource="{Binding Drive.Settings.HitWindowScopes}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SettingScopeChoice">
+                          <CheckBox Content="{Binding Display}" IsChecked="{Binding IsOn}"
+                                    Margin="0,0,12,0" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Grid>
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+
+            <TabItem Name="SettingsTabHistory" Header="{l:T 履歴}">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Vertical" Spacing="10" Margin="0,10,12,0">
+                  <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto"
+                        ColumnSpacing="10" RowSpacing="6">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="slabel"
+                               Text="{l:T 中断・リプレイの履歴整理で残す件数}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Name="SetHistoryRetentionAborted"
+                             IsEnabled="{Binding !Drive.Settings.HistoryRetentionAbortedUnlimited}"
+                             Text="{Binding Drive.Settings.HistoryRetentionAbortedText}" />
+                    <CheckBox Grid.Row="0" Grid.Column="2" Name="SetHistoryRetentionAbortedUnlimited"
+                              Content="{l:T 上限なし}"
+                              IsChecked="{Binding Drive.Settings.HistoryRetentionAbortedUnlimited}" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="slabel"
+                               Text="{l:T 完走の履歴整理で残す件数}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Name="SetHistoryRetentionCompleted"
+                             IsEnabled="{Binding !Drive.Settings.HistoryRetentionCompletedUnlimited}"
+                             Text="{Binding Drive.Settings.HistoryRetentionCompletedText}" />
+                    <CheckBox Grid.Row="1" Grid.Column="2" Name="SetHistoryRetentionCompletedUnlimited"
+                              Content="{l:T 上限なし}"
+                              IsChecked="{Binding Drive.Settings.HistoryRetentionCompletedUnlimited}" />
+                  </Grid>
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+
+            <TabItem Name="SettingsTabStats" Header="{l:T 統計}">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Vertical" Spacing="10" Margin="0,10,12,0">
+
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T 統計表示の区分}" />
+                    <ItemsControl Grid.Column="1" Name="SetStatsItems"
+                                  ItemsSource="{Binding Drive.Settings.StatsItems}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SettingStatsChoice">
+                          <CheckBox Content="{Binding Display}" IsChecked="{Binding IsShown}"
+                                    Margin="0,0,12,0" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Grid>
+
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T プレイタブの表示項目}" />
+                    <ItemsControl Grid.Column="1" Name="SetPlayTabItems"
+                                  ItemsSource="{Binding Drive.Settings.PlayTabItems}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SettingCompareChoice">
+                          <CheckBox Content="{Binding Label}" IsChecked="{Binding IsShown}"
+                                    Margin="0,0,12,0" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Grid>
+
+                  <TextBlock Classes="slabel" Text="{l:T 要約カード・内訳表の列（並び・表示・区切り）}" />
+                  <ItemsControl Name="SetStatsPages" ItemsSource="{Binding Drive.Settings.StatsPages}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:SettingColumnPage">
+                        <Button Classes="scanchip" Classes.on="{Binding IsCurrent}"
+                                Content="{Binding Display}"
+                                Command="{Binding $parent[ItemsControl].((vm:ShellViewModel)DataContext).Drive.Settings.SelectStatsPageCommand}"
+                                CommandParameter="{Binding}" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <ListBox Classes="box" Grid.Column="0" Name="SetStatsColumns" Height="330"
+                             ItemsSource="{Binding Drive.Settings.StatsColumns}"
+                             SelectedIndex="{Binding Drive.Settings.SelectedColumnIndex}">
+                      <ListBox.Resources>
+                        <x:Double x:Key="CheckBoxMinHeight">20</x:Double>
+                      </ListBox.Resources>
+                      <ListBox.Styles>
+                        <Style Selector="ListBoxItem">
+                          <Setter Property="Padding" Value="6,0" />
+                          <Setter Property="MinHeight" Value="0" />
+                        </Style>
+                        <Style Selector="ListBoxItem CheckBox">
+                          <Setter Property="MinHeight" Value="0" />
+                          <Setter Property="Height" Value="20" />
+                        </Style>
+                      </ListBox.Styles>
+                      <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SettingColumnEntry">
+                          <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto">
+                            <Rectangle Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3"
+                                       Height="1" Fill="{StaticResource SettingsSeparator}" Margin="0,2,0,3"
+                                       IsVisible="{Binding IsSeparator}" />
+                            <Rectangle Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3"
+                                       Height="2" Fill="{StaticResource SettingsHeading}" Margin="0,6,0,4"
+                                       IsVisible="{Binding IsHeading}" />
+                            <CheckBox Grid.Row="1" Grid.Column="0" Name="SetStatsColumnShown"
+                                      MinWidth="0" MinHeight="0" Padding="0" Margin="0,1,6,1"
+                                      IsVisible="{Binding IsItem}"
+                                      IsChecked="{Binding IsShown}" />
+                            <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Display}"
+                                       FontWeight="{Binding RowWeight}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Row="1" Grid.Column="2" Classes="note" Text="{Binding WhereDisplay}"
+                                       Margin="10,0,0,0"
+                                       VerticalAlignment="Center" />
+                          </Grid>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                    <StackPanel Grid.Column="1" Orientation="Vertical" Spacing="6" MinWidth="130">
+                      <Button Name="SetStatsColumnUp" Content="{l:T '上へ ▲'}"
+                              HorizontalAlignment="Stretch"
+                              IsEnabled="{Binding Drive.Settings.CanMoveColumnUp}"
+                              Command="{Binding Drive.Settings.MoveColumnUpCommand}" />
+                      <Button Name="SetStatsColumnDown" Content="{l:T '下へ ▼'}"
+                              HorizontalAlignment="Stretch"
+                              IsEnabled="{Binding Drive.Settings.CanMoveColumnDown}"
+                              Command="{Binding Drive.Settings.MoveColumnDownCommand}" />
+                      <Button Name="SetStatsColumnAddSeparator" Content="{l:T 区切り追加}"
+                              HorizontalAlignment="Stretch"
+                              IsEnabled="{Binding Drive.Settings.CanAddSeparator}"
+                              Command="{Binding Drive.Settings.AddColumnSeparatorCommand}" />
+                      <Button Name="SetStatsColumnRemoveSeparator" Content="{l:T 区切り削除}"
+                              HorizontalAlignment="Stretch"
+                              IsEnabled="{Binding Drive.Settings.CanRemoveSeparator}"
+                              Command="{Binding Drive.Settings.RemoveColumnSeparatorCommand}" />
+                      <Button Name="SetStatsColumnReset" Content="{l:T ページ初期化}"
+                              HorizontalAlignment="Stretch"
+                              Command="{Binding Drive.Settings.ResetColumnsCommand}" />
+                    </StackPanel>
+                  </Grid>
+
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T 選択区切り名}" />
+                    <TextBox Grid.Column="1" Name="SetStatsSeparatorName"
+                             IsEnabled="{Binding Drive.Settings.CanRenameSeparator}"
+                             Text="{Binding Drive.Settings.SelectedSeparatorName}" />
+                  </Grid>
+
+                  <TextBlock Name="SetStatsColumnsNote" Classes="slabel" TextWrapping="Wrap"
+                             Text="{Binding Drive.Settings.StatsColumnsNoteText}" />
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+
+            <TabItem Name="SettingsTabStream" Header="{l:T 配信}">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Vertical" Spacing="10" Margin="0,10,12,0">
+
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T 配信パネルの表示項目}" />
+                    <ItemsControl Grid.Column="1" Name="SetStreamPanelItems"
+                                  ItemsSource="{Binding Drive.Settings.StreamPanelItems}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SettingCompareChoice">
+                          <CheckBox Content="{Binding Label}" IsChecked="{Binding IsShown}"
+                                    Margin="0,0,12,0" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Grid>
+
+                  <TextBlock Name="SettingsStreamWhere" Classes="slabel" TextWrapping="Wrap"
+                             Text="{l:T 'ウィンドウサイズ・背景色・文字サイズ・常に手前・枠なしは、配信パネルを右クリックしても変更できます。後から保存したほうが有効になります。'}" />
+
+                  <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto"
+                        ColumnSpacing="10" RowSpacing="6">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Classes="slabel" Text="{l:T ウィンドウ幅（px）}" />
+                    <TextBox Grid.Row="0" Grid.Column="1" Name="SetStreamWidth"
+                             Text="{Binding Drive.Settings.StreamWidthText}" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Classes="slabel" Text="{l:T ウィンドウ高さ（px）}" />
+                    <TextBox Grid.Row="0" Grid.Column="3" Name="SetStreamHeight"
+                             Text="{Binding Drive.Settings.StreamHeightText}" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Classes="slabel" Text="{l:T 文字サイズ（倍率）}" />
+                    <TextBox Grid.Row="1" Grid.Column="1" Name="SetStreamFontScale"
+                             Text="{Binding Drive.Settings.StreamFontScaleText}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Classes="slabel" Text="{l:T 背景色}" />
+                    <ComboBox Grid.Row="1" Grid.Column="3" Name="SetStreamBackground"
+                              HorizontalAlignment="Stretch"
+                              ItemsSource="{Binding Drive.Settings.StreamBackgrounds}"
+                              SelectedIndex="{Binding Drive.Settings.StreamBackgroundIndex}">
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SettingBackgroundChoice">
+                          <TextBlock Text="{Binding Display}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                    </ComboBox>
+                  </Grid>
+
+                  <WrapPanel Orientation="Horizontal">
+                    <CheckBox Name="SetStreamTopmost" Margin="0,0,16,0"
+                              Content="{l:T 常に手前（排他フルスクリーンと併用しないでください）}"
+                              IsChecked="{Binding Drive.Settings.StreamTopmost}" />
+                    <CheckBox Name="SetStreamBorderless" Content="{l:T 枠なし表示（ドラッグで移動）}"
+                              IsChecked="{Binding Drive.Settings.StreamBorderless}" />
+                  </WrapPanel>
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+
+            <TabItem Name="SettingsTabTargets" Header="{l:T 目標}">
+              <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Orientation="Vertical" Spacing="8" Margin="0,10,12,0">
+
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T モード}" />
+                    <ItemsControl Grid.Column="1" Name="SetTargetModes"
+                                  ItemsSource="{Binding Drive.Settings.TargetModes}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SettingTargetChip">
+                          <Button Classes="scanchip" Classes.on="{Binding IsCurrent}"
+                                  Content="{Binding Label}"
+                                  Command="{Binding $parent[ItemsControl].((vm:ShellViewModel)DataContext).Drive.Settings.SelectTargetModeCommand}"
+                                  CommandParameter="{Binding}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T 難易度}" />
+                    <ItemsControl Grid.Column="1" Name="SetTargetDifficulties"
+                                  ItemsSource="{Binding Drive.Settings.TargetDifficulties}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SettingTargetChip">
+                          <Button Classes="scanchip" Classes.on="{Binding IsCurrent}"
+                                  Content="{Binding Label}"
+                                  Command="{Binding $parent[ItemsControl].((vm:ShellViewModel)DataContext).Drive.Settings.SelectTargetDifficultyCommand}"
+                                  CommandParameter="{Binding}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T 自キャラ}" />
+                    <ItemsControl Grid.Column="1" Name="SetTargetCharacters"
+                                  ItemsSource="{Binding Drive.Settings.TargetCharacters}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SettingTargetChip">
+                          <Button Classes="scanchip" Classes.on="{Binding IsCurrent}"
+                                  Content="{Binding Label}"
+                                  Command="{Binding $parent[ItemsControl].((vm:ShellViewModel)DataContext).Drive.Settings.SelectTargetCharacterCommand}"
+                                  CommandParameter="{Binding}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Grid>
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10"
+                        IsVisible="{Binding Drive.Settings.HasTargetStages}">
+                    <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T 面}" />
+                    <ItemsControl Grid.Column="1" Name="SetTargetStages"
+                                  ItemsSource="{Binding Drive.Settings.TargetStages}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SettingTargetChip">
+                          <Button Classes="scanchip" Classes.on="{Binding IsCurrent}"
+                                  Content="{Binding Label}"
+                                  Command="{Binding $parent[ItemsControl].((vm:ShellViewModel)DataContext).Drive.Settings.SelectTargetStageCommand}"
+                                  CommandParameter="{Binding}" />
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Grid>
+
+                  <TextBlock Name="SetTargetWhere" FontWeight="Bold"
+                             Text="{Binding Drive.Settings.TargetWhereText}" />
+
+                  <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8"
+                        IsVisible="{Binding Drive.Settings.HasTargetClearBonus}">
+                    <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T クリアボーナス, Ctx=stage}" />
+                    <TextBox Grid.Column="1" Name="SetTargetClearBonus" MinHeight="0" Padding="4,1"
+                             Text="{Binding Drive.Settings.TargetClearBonusText}" />
+                    <Button Grid.Column="2" Name="SetTargetClear" Content="{l:T この面消去}"
+                            MinHeight="0" Padding="8,2" Margin="8,0,0,0"
+                            Command="{Binding Drive.Settings.ClearTargetPageCommand}" />
+                  </Grid>
+
+                  <Grid ColumnDefinitions="78,*,*" ColumnSpacing="8">
+                    <TextBlock Grid.Column="0" Classes="slabel" Text="{l:T ラウンド}" />
+                    <TextBlock Grid.Column="1" Classes="slabel" Text="Target" />
+                    <TextBlock Grid.Column="2" Classes="slabel" Text="WR" />
+                  </Grid>
+                  <ItemsControl Name="SetTargetRows" ItemsSource="{Binding Drive.Settings.TargetRows}">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:SettingTargetRow">
+                        <Grid ColumnDefinitions="78,*,*" RowDefinitions="Auto,Auto"
+                              ColumnSpacing="8" Margin="0,0,0,3">
+                          <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Label}"
+                                     VerticalAlignment="Center" />
+                          <TextBox Grid.Row="0" Grid.Column="1" Name="SetTargetValue"
+                                   MinHeight="0" Padding="4,1" Text="{Binding TargetText}" />
+                          <TextBox Grid.Row="0" Grid.Column="2" Name="SetTargetWrValue"
+                                   MinHeight="0" Padding="4,1" Text="{Binding WrText}" />
+                          <TextBlock Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="note"
+                                     Text="{Binding Hint}" IsVisible="{Binding HasHint}"
+                                     Margin="0,1,0,0" />
+                        </Grid>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+
+                  <TextBlock Name="SetTargetNote" Classes="slabel" TextWrapping="Wrap"
+                             Text="{Binding Drive.Settings.TargetNoteText}" />
+                </StackPanel>
+              </ScrollViewer>
+            </TabItem>
+
+          </TabControl>
+        </DockPanel>
+      </Border>
+    </Border>
+
+
+    <Border Name="ScanAddDirectoryOutOfRangeConfirm" Grid.Row="0" Grid.RowSpan="3"
+            IsVisible="{Binding Drive.Scan.IsOutOfRangeConfirmOpen}" Background="{StaticResource Scrim}">
+      <Border Background="{StaticResource Cushion1}" BorderBrush="{StaticResource Rule}" BorderThickness="1"
+              CornerRadius="4" Padding="20" MaxWidth="520"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Orientation="Vertical" Spacing="12">
+          <TextBlock Text="{Binding Drive.Scan.OutOfRangeConfirmHeader}" FontWeight="Bold" />
+          <TextBlock Text="{Binding Drive.Scan.OutOfRangeConfirmText}" TextWrapping="Wrap" />
+          <TextBlock Classes="note" Text="{Binding Drive.Scan.OutOfRangeConfirmPathText}"
+                     TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Name="ScanAddDirectoryOutOfRangeYes" Content="{l:T 追加}" MinWidth="80"
+                    Command="{Binding Drive.Scan.ConfirmAddOutOfRangeCommand}" />
+            <Button Name="ScanAddDirectoryOutOfRangeNo" Content="{l:T キャンセル}" MinWidth="80"
+                    Command="{Binding Drive.Scan.CancelAddOutOfRangeCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <Border Name="DropFirstConfirm" Grid.Row="0" Grid.RowSpan="3"
+            IsVisible="{Binding Drive.IsDropFirstConfirmOpen}" Background="{StaticResource Scrim}">
+      <Border Background="{StaticResource Cushion1}" BorderBrush="{StaticResource Rule}" BorderThickness="1"
+              CornerRadius="4" Padding="20" MaxWidth="560"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Orientation="Vertical" Spacing="12">
+          <TextBlock Text="{Binding Drive.DropFirstConfirmHeader}" FontWeight="Bold" />
+          <TextBlock Text="{Binding Drive.DropFirstConfirmText}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Name="DropFirstConfirmYes" Content="{l:T はい}" MinWidth="80"
+                    Command="{Binding Drive.ConfirmDropFirstCommand}" />
+            <Button Name="DropFirstConfirmNo" Content="{l:T いいえ}" MinWidth="80"
+                    Command="{Binding Drive.CancelDropFirstCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <Border Name="BackupRemoveConfirm" Grid.Row="0" Grid.RowSpan="3"
+            IsVisible="{Binding Drive.Settings.Backups.IsConfirmOpen}" Background="{StaticResource Scrim}">
+      <Border Background="{StaticResource Cushion1}" BorderBrush="{StaticResource Rule}" BorderThickness="1"
+              CornerRadius="4" Padding="20" MaxWidth="560"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Orientation="Vertical" Spacing="12">
+          <TextBlock Text="{Binding Drive.Settings.Backups.ConfirmHeader}" FontWeight="Bold" />
+          <TextBlock Text="{Binding Drive.Settings.Backups.ConfirmText}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Name="BackupRemoveConfirmYes" Content="{l:T はい}" MinWidth="80"
+                    Command="{Binding Drive.Settings.Backups.ConfirmRemoveCommand}" />
+            <Button Name="BackupRemoveConfirmNo" Content="{l:T いいえ}" MinWidth="80"
+                    Command="{Binding Drive.Settings.Backups.CancelRemoveCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <Border Name="ScanPlanWindow" Grid.Row="0" Grid.RowSpan="3"
+            IsVisible="{Binding Drive.IsScanPlanOpen}" Background="{StaticResource Scrim}">
+      <Border Name="ScanPlanPanel" Background="{StaticResource Cushion1}" BorderBrush="{StaticResource Rule}" BorderThickness="1"
+              CornerRadius="4" Padding="20" Width="560"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Orientation="Vertical" Spacing="12">
+          <TextBlock Text="{Binding Drive.ScanPlanHeader}" FontWeight="Bold" />
+          <StackPanel Name="ScanPlanProgress" Orientation="Horizontal" Spacing="8"
+                      IsVisible="{Binding Drive.IsScanPlanPreparing}">
+            <Ellipse Width="9" Height="9" Fill="{StaticResource ImportDot}" VerticalAlignment="Center" />
+            <TextBlock Name="ScanPlanStage" Text="{Binding Drive.ScanPlanStageText}" VerticalAlignment="Center" />
+            <ProgressBar Name="ScanPlanBar" Width="200" Height="8" VerticalAlignment="Center"
+                         IsVisible="{Binding Drive.HasScanPlanProgress}"
+                         Minimum="0" Maximum="{Binding Drive.ImportProgressTotal}"
+                         Value="{Binding Drive.ImportProgressCurrent}" />
+          </StackPanel>
+          <StackPanel Name="ScanPlanResult" Orientation="Vertical" Spacing="12"
+                      IsVisible="{Binding !Drive.IsScanPlanPreparing}">
+            <StackPanel Orientation="Vertical" Spacing="4" IsVisible="{Binding Drive.HasScanPlan}">
+              <TextBlock Name="ScanPlanImport" Text="{Binding Drive.ScanPlanImportLine}" TextWrapping="Wrap"
+                         IsVisible="{Binding Drive.HasScanPlanImport}" />
+              <TextBlock Name="ScanPlanTarget" Text="{Binding Drive.ScanPlanTargetLine}" TextWrapping="Wrap" />
+              <TextBlock Name="ScanPlanHours" Text="{Binding Drive.ScanPlanHoursLine}" TextWrapping="Wrap"
+                         IsVisible="{Binding Drive.HasScanPlanTargets}" />
+              <TextBlock Name="ScanPlanFiles" Text="{Binding Drive.ScanPlanFilesLine}" TextWrapping="Wrap"
+                         IsVisible="{Binding Drive.HasScanPlanTargets}" />
+            </StackPanel>
+            <TextBlock Name="ScanPlanNote" Foreground="{StaticResource ScanHoldNote}"
+                       Text="{Binding Drive.ScanPlanNoteText}" TextWrapping="Wrap"
+                       IsVisible="{Binding Drive.HasScanPlanNote}" />
+            <TextBlock Name="ScanPlanSummary" Classes="note" Text="{Binding Drive.ScanPlanSummaryText}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Drive.ScanStopHowText}" TextWrapping="Wrap"
+                       IsVisible="{Binding Drive.CanConfirmScan}" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Name="ScanPlanStart" Content="{l:T 走査開始}" MinWidth="100"
+                    Command="{Binding Drive.ConfirmScanCommand}"
+                    IsEnabled="{Binding Drive.CanConfirmScan}" />
+            <Button Name="ScanPlanCancel" Content="{l:T キャンセル}" MinWidth="80"
+                    Command="{Binding Drive.CancelScanCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <Border Name="ScanEndWindow" Grid.Row="0" Grid.RowSpan="3"
+            IsVisible="{Binding Drive.IsScanEndOpen}" Background="{StaticResource Scrim}">
+      <Border.Styles>
+        <Style Selector="TextBlock.endok"><Setter Property="Foreground" Value="{StaticResource ScanEndOk}" /></Style>
+        <Style Selector="TextBlock.endwarn"><Setter Property="Foreground" Value="{StaticResource ScanEndWarn}" /></Style>
+      </Border.Styles>
+      <Border Background="{StaticResource Cushion1}" BorderBrush="{StaticResource Rule}" BorderThickness="1"
+              CornerRadius="4" Padding="24,22" Width="560" MaxHeight="760"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <DockPanel LastChildFill="True">
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8"
+                      HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Name="ScanEndOpenLog" Classes="bar" Content="{l:T ログフォルダ表示}"
+                    Click="OnOpenLogFolder" />
+            <Button Name="ScanEndOpenBackup" Classes="bar" Content="{l:T バックアップフォルダ表示}"
+                    IsVisible="{Binding Drive.CanOpenScanEndBackup}" Click="OnOpenScanEndBackup" />
+            <Button Name="ScanEndClose" Classes="bar" Content="OK" MinWidth="80"
+                    Command="{Binding Drive.CloseScanEndCommand}" />
+          </StackPanel>
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Orientation="Vertical" Spacing="14" Margin="0,0,12,0">
+              <TextBlock Name="ScanEndTitle" Text="{Binding Drive.ScanEndTitle}" FontSize="16" FontWeight="Bold" />
+              <TextBlock Name="ScanEndMessage" Text="{Binding Drive.ScanEndMessage}" TextWrapping="Wrap"
+                         IsVisible="{Binding Drive.HasScanEndMessage}" />
+              <Border Background="{StaticResource Raised}" CornerRadius="6" Padding="14,12"
+                      IsVisible="{Binding Drive.HasScanEndRows}">
+                <ItemsControl Name="ScanEndRows" ItemsSource="{Binding Drive.ScanEndRows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ScanEndRow">
+                      <Grid ColumnDefinitions="140,*" Margin="0,3">
+                        <TextBlock Grid.Column="0" Classes="slabel" Text="{Binding Label}" />
+                        <TextBlock Grid.Column="1" Text="{Binding Value}" TextWrapping="Wrap" />
+                      </Grid>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Border>
+              <StackPanel Name="ScanEndCompare" Orientation="Vertical" Spacing="6"
+                          IsVisible="{Binding Drive.HasScanEndCompare}">
+                <TextBlock Text="{Binding Drive.ScanEndCompareHeader}" FontWeight="Bold" />
+                <ItemsControl ItemsSource="{Binding Drive.ScanEndCompareLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ScanEndLine">
+                      <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="0,2"
+                                 Classes.endok="{Binding IsOk}" Classes.endwarn="{Binding IsWarn}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <StackPanel Name="ScanEndFailed" Orientation="Vertical" Spacing="6"
+                          IsVisible="{Binding Drive.HasScanEndFailed}">
+                <TextBlock Text="{Binding Drive.ScanEndFailedHeader}" FontWeight="Bold" />
+                <ItemsControl ItemsSource="{Binding Drive.ScanEndFailedLines}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ScanEndLine">
+                      <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Margin="0,2" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </ScrollViewer>
+        </DockPanel>
+      </Border>
+    </Border>
+
+    <Border Name="MonitorStopConfirm" Grid.Row="0" Grid.RowSpan="3"
+            IsVisible="{Binding Drive.IsMonitorStopConfirmOpen}" Background="{StaticResource Scrim}">
+      <Border Background="{StaticResource Cushion1}" BorderBrush="{StaticResource Rule}" BorderThickness="1"
+              CornerRadius="4" Padding="20" MaxWidth="520"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Orientation="Vertical" Spacing="12">
+          <TextBlock Text="{Binding Drive.MonitorStopConfirmHeader}" FontWeight="Bold" />
+          <TextBlock Text="{Binding Drive.MonitorStopConfirmText}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Name="MonitorStopConfirmYes" Content="{l:T はい}" MinWidth="80"
+                    Command="{Binding Drive.ConfirmMonitorStopCommand}" />
+            <Button Name="MonitorStopConfirmNo" Content="{l:T いいえ}" MinWidth="80"
+                    Command="{Binding Drive.CancelMonitorStopCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <Border Name="ReplayDeleteConfirm" Grid.Row="0" Grid.RowSpan="3"
+            IsVisible="{Binding ReplayTab.IsDeleteConfirmOpen}" Background="{StaticResource Scrim}">
+      <Border Background="{StaticResource Cushion1}" BorderBrush="{StaticResource Rule}" BorderThickness="1"
+              CornerRadius="4" Padding="20" MaxWidth="560"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Orientation="Vertical" Spacing="12">
+          <TextBlock Text="{x:Static data:ReplayOwnLabels.DeleteHeaderText}" FontWeight="Bold" />
+          <TextBlock Text="{Binding ReplayTab.DeleteConfirmText}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Vertical" Spacing="8" HorizontalAlignment="Stretch">
+            <Button Name="ReplayDeleteAndExclude" Content="{x:Static data:ReplayOwnLabels.DeleteAndExcludeText}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    Command="{Binding ReplayTab.ConfirmDeleteAndExcludeCommand}" />
+            <Button Name="ReplayDeleteOnly" Content="{x:Static data:ReplayOwnLabels.DeleteOnlyText}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    Command="{Binding ReplayTab.ConfirmDeleteOnlyCommand}" />
+            <Button Name="ReplayDeleteCancel" Content="{x:Static data:ReplayOwnLabels.DeleteCancelText}"
+                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    Command="{Binding ReplayTab.CancelDeleteCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <Border Name="ReplayDeleteWindowsConfirm" Grid.Row="0" Grid.RowSpan="3"
+            IsVisible="{Binding ReplayTab.IsDeleteWindowsConfirmOpen}" Background="{StaticResource Scrim}">
+      <Border Background="{StaticResource Cushion1}" BorderBrush="{StaticResource Rule}" BorderThickness="1"
+              CornerRadius="4" Padding="20" MaxWidth="560"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Orientation="Vertical" Spacing="12">
+          <TextBlock Text="{x:Static data:ReplayOwnLabels.DeleteWindowsHeaderText}" FontWeight="Bold" />
+          <TextBlock Text="{Binding ReplayTab.DeleteWindowsConfirmText}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Name="ReplayDeleteWindowsYes" Content="{x:Static data:ReplayOwnLabels.DeleteWindowsYesText}" MinWidth="80"
+                    Command="{Binding ReplayTab.ConfirmDeleteWindowsCommand}" />
+            <Button Name="ReplayDeleteWindowsNo" Content="{x:Static data:ReplayOwnLabels.DeleteWindowsNoText}" MinWidth="80"
+                    Command="{Binding ReplayTab.CancelDeleteWindowsCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <Border Name="FirstRunDbConfirm" Grid.Row="0" Grid.RowSpan="3"
+            IsVisible="{Binding Drive.IsFirstRunDbOpen}" Background="{StaticResource Scrim}">
+      <Border Background="{StaticResource Cushion1}" BorderBrush="{StaticResource Rule}" BorderThickness="1"
+              CornerRadius="4" Padding="20" MaxWidth="560"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Orientation="Vertical" Spacing="12">
+          <TextBlock Text="{Binding Drive.FirstRunDbHeader}" FontWeight="Bold" />
+          <TextBlock Text="{Binding Drive.FirstRunDbText}" TextWrapping="Wrap" />
+          <TextBlock Classes="note" Text="{Binding Drive.FirstRunDbPathText}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Name="FirstRunDbYes" Content="{l:T 作成して登録}" MinWidth="80"
+                    Command="{Binding Drive.ConfirmFirstRunDbCommand}" />
+            <Button Name="FirstRunDbLater" Content="{l:T 後で}" MinWidth="80"
+                    Command="{Binding Drive.DeferFirstRunDbCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <Border Name="FirstRunSetup" Grid.Row="0" Grid.RowSpan="3"
+            IsVisible="{Binding Drive.FirstRun.IsOpen}" Background="{StaticResource Scrim}">
+      <Border Background="{StaticResource Cushion1}" BorderBrush="{StaticResource Rule}" BorderThickness="1"
+              CornerRadius="4" Padding="20" Width="520"
+              HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Orientation="Vertical" Spacing="14">
+          <TextBlock Name="FirstRunHeader" Text="{Binding Drive.FirstRun.Header}" FontWeight="Bold" />
+
+          <StackPanel Orientation="Vertical" Spacing="4">
+            <TextBlock Classes="slabel" Text="{l:T ゲームフォルダ}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <TextBlock Grid.Column="0" Name="FirstRunGameDir" TextWrapping="Wrap" VerticalAlignment="Center"
+                         Text="{Binding Drive.FirstRun.GameDirPathText}"
+                         IsVisible="{Binding !Drive.FirstRun.IsGameDirUnset}" />
+              <TextBlock Grid.Column="0" Name="FirstRunGameDirUnset" VerticalAlignment="Center"
+                         Text="{l:T 未登録}" Foreground="{StaticResource ScanNoticeFg}"
+                         IsVisible="{Binding Drive.FirstRun.IsGameDirUnset}" />
+              <Button Grid.Column="1" Name="FirstRunPickGameDir" Classes="bar" Content="{l:T 選択…}"
+                      MinWidth="80" Click="OnPickGameDir" />
+            </Grid>
+            <TextBlock Name="FirstRunUserData" Classes="note" TextWrapping="Wrap"
+                       Text="{Binding Drive.FirstRun.UserDataText}"
+                       IsVisible="{Binding Drive.FirstRun.HasUserData}" />
+            <TextBlock Name="FirstRunGameDirNote" Classes="slabel" TextWrapping="Wrap"
+                       Text="{Binding Drive.Settings.GameDirNote}"
+                       IsVisible="{Binding Drive.Settings.HasGameDirNote}" />
+          </StackPanel>
+
+          <StackPanel Orientation="Vertical" Spacing="4">
+            <TextBlock Classes="slabel" Text="{l:T プレイヤー名}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <ListBox Classes="box" Grid.Column="0" Name="FirstRunOwnNames" Height="70"
+                       ItemsSource="{Binding Drive.Settings.OwnPlayerNames}"
+                       SelectedIndex="{Binding Drive.Settings.SelectedOwnPlayerNameIndex}" />
+              <Button Grid.Column="1" Name="FirstRunOwnNameRemove" Classes="bar" Content="{l:T 外す}"
+                      VerticalAlignment="Top" MinWidth="80"
+                      IsEnabled="{Binding Drive.Settings.CanRemoveOwnPlayerName}"
+                      Command="{Binding Drive.Settings.RemoveOwnPlayerNameCommand}" />
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+              <TextBox Grid.Column="0" Name="FirstRunOwnNameDraft" PlaceholderText="{l:T リプレイの保存名}"
+                       Text="{Binding Drive.Settings.OwnPlayerNameDraft}" />
+              <Button Grid.Column="1" Name="FirstRunOwnNameAdd" Classes="bar" Content="{l:T 追加}" MinWidth="80"
+                      Command="{Binding Drive.Settings.AddOwnPlayerNameCommand}" />
+            </Grid>
+            <TextBlock Name="FirstRunOwnNameNote" Classes="slabel" TextWrapping="Wrap"
+                       Text="{Binding Drive.Settings.OwnPlayerNameNote}"
+                       IsVisible="{Binding Drive.Settings.HasOwnPlayerNameNote}" />
+          </StackPanel>
+
+          <StackPanel Name="FirstRunDatabase" Orientation="Vertical" Spacing="4"
+                      IsVisible="{Binding Drive.FirstRun.ShowDatabase}">
+            <TextBlock Classes="slabel" Text="{l:T データベース}" />
+            <CheckBox Name="FirstRunCreateDb" Content="{l:T 作成して一括登録}"
+                      IsChecked="{Binding Drive.FirstRun.CreateDatabase}" />
+            <TextBlock Name="FirstRunDbPath" Classes="note" TextWrapping="Wrap"
+                       Text="{Binding Drive.FirstRun.DatabasePathText}" />
+          </StackPanel>
+
+          <TextBlock Name="FirstRunFailure" TextWrapping="Wrap" Foreground="{StaticResource ScanNoticeFg}"
+                     Text="{Binding Drive.FirstRun.FailureText}"
+                     IsVisible="{Binding Drive.FirstRun.HasFailure}" />
+
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Name="FirstRunSave" Content="{l:T 保存}" MinWidth="80"
+                    Command="{Binding Drive.FirstRun.SaveCommand}" />
+            <Button Name="FirstRunLater" Content="{l:T 後で}" MinWidth="80"
+                    Command="{Binding Drive.FirstRun.DeferCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Grid>
+</Window>

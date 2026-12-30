@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    ゲームのプロセスを読むだけの部品。
+    別アセンブリにするのは参照者が {シェル（監視）, 走査} の2つで書く側W（SQLiteの読み書き）とは参照者の集合が違うため。
+    RとWを同居させると監視のための正当な参照1本がWをシェルの射程へ運ぶ。
+    `GameProcess.cs`（シェル側）に足さないのはあちらの検査が「宣言していないWin32は呼べない」に載っているため。宣言を足すと構造の不在が許可リストへ退化する。
+    `TH09.TickBus`に足さないのはあちらの規則（`OpenExisting` ＋ `Rights.Read`しか無い）を前提にする検査があり、別能力を混ぜると両方の規則が濁るため。
+
+    このアセンブリの規則（`csharp/tools/test_procview.py`が語で検査する）:
+      * `OpenProcess`は`PROCESS_VM_READ | PROCESS_QUERY_LIMITED_INFORMATION`だけ
+      * `PROCESS_VM_WRITE` / `PROCESS_VM_OPERATION` / `WriteProcessMemory` /
+        `VirtualAllocEx` / `CreateRemoteThread`は宣言しない
+      * 入力を送る・ウィンドウを触る・プロセスを起動するWin32も宣言しない
+      * 読む側（`ProcessMemory`）はpidを引数で受ける（自分では探し直さない）
+
+    探す処理（Toolhelpの列挙）もここにある。所有者は1か所にして`TH09.Shell/Data/GameProcess.cs`には残さない（検査は`csharp/tools/test_game_ports.py`の`proc_enum`族が「完全一致」で見る）。
+    置く理由: 正当な参照者が {Shell（監視）, Drive（走査）} でこのアセンブリの参照者集合と同じなのでcsprojの参照辺は増えない。
+    足した宣言はどれも読み取りだけ（`CreateToolhelp32Snapshot` / `Process32*` / `Module32*`）。`OpenProcess`に渡す権利は増やしていない。
+  -->
+
+  <PropertyGroup>
+    <!-- 部品なのでLibrary。exeを持たない ＝ 単体では何も起動できない。 -->
+    <OutputType>Library</OutputType>
+    <!-- TFMとRIDはcsharp/Directory.Build.propsが唯一の決定点。ここにバージョンを書かない。 -->
+    <TargetFramework>$(Th09TargetFramework)</TargetFramework>
+    <RuntimeIdentifier>$(Th09RuntimeIdentifier)</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>TH09.ProcView</RootNamespace>
+    <!-- 語名はASCIIで、比較は全部Ordinal。カルチャに依存しない。 -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- `AllowUnsafeBlocks`は入れない。P/Invokeは引数も戻りもマーシャリングの要らない型（`nint` / `ref int` / `nuint`）だけで組んであるので要らない。 -->
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- AOTの警告は抑止せず出させる。抑止して0にしても壊れる場所が見えなくなるだけのため。 -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>

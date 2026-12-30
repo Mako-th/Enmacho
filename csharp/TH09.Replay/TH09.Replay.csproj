@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 段4は「基準と同じdictが出るか」を全数で検証するツールでもあるのでGUIではなくコンソールにする。
+         CIでも手元でも同じ1コマンドで回せる。 -->
+    <OutputType>Exe</OutputType>
+    <!-- 配るexeをpublishするときはライブラリにする。exeのままだとAOTがProgram.Mainごと検査用の機能を配るexeへ入れる。 -->
+    <OutputType Condition="'$(Th09ToolEntries)' == 'false'">Library</OutputType>
+    <!-- TFMとRIDはcsharp/Directory.Build.propsが唯一の決定点。ここにバージョンを書かない。 -->
+    <TargetFramework>$(Th09TargetFramework)</TargetFramework>
+    <RuntimeIdentifier>$(Th09RuntimeIdentifier)</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>th09_replay</AssemblyName>
+    <RootNamespace>TH09.Replay</RootNamespace>
+    <!-- 配布される本体と同じ条件で書く。
+         cp932はICUではなくCodePagesEncodingProviderから来るのでInvariantGlobalizationと両立する。
+         ただしToLowerInvariantの挙動がinvariantモードで変わりうるので`A vs B`フォルダ名の分割は実リプレイ全数の突き合わせで裏を取る。 -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- AOTの警告は抑止せず出させる。抑止して0にしたら「壊れる場所を見えなくした」だけになる。
+         この段はNuGet依存ゼロなので素で0件になるはず。 -->
+    <PublishAot>true</PublishAot>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>

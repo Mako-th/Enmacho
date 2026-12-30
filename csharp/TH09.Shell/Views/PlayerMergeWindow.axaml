@@ -1,0 +1,62 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TH09.Shell.ViewModels"
+        xmlns:l="using:TH09.Shell"
+        x:Class="TH09.Shell.Views.PlayerMergeWindow"
+        x:DataType="vm:PlayerMergeViewModel"
+        Title="{Binding Heading}"
+        Width="560" SizeToContent="Height" CanResize="False" CanMinimize="False" CanMaximize="False"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+
+  <Window.Styles>
+    <Style Selector="TextBlock.merged">
+      <Setter Property="Foreground" Value="{StaticResource Merged}" />
+    </Style>
+  </Window.Styles>
+
+  <StackPanel Margin="20" Spacing="20">
+    <StackPanel Spacing="4">
+      <TextBlock Classes="label" Text="{l:T 表示する名前}" />
+      <TextBox Name="MergeDisplayName" Text="{Binding DisplayName, Mode=TwoWay}" />
+    </StackPanel>
+
+    <StackPanel Spacing="4">
+      <TextBlock Classes="label" Text="{l:T まとめる相手の名前}" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox Name="MergeFilter" Text="{Binding Filter, Mode=TwoWay}" PlaceholderText="{l:T 名前で絞り込み}" />
+        <ComboBox Grid.Column="1" Name="MergeSort" MinWidth="160" VerticalAlignment="Stretch"
+                  ItemsSource="{Binding SortChoices}" SelectedIndex="{Binding SortIndex, Mode=TwoWay}"
+                  ToolTip.Tip="{l:T 並び順}" />
+      </Grid>
+      <Border BorderThickness="1" BorderBrush="{StaticResource Line}" Height="260">
+        <ScrollViewer Name="MergeScroll" HorizontalScrollBarVisibility="Disabled">
+          <ItemsControl Name="MergeNames" ItemsSource="{Binding Names}" Margin="8,4">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:PlayerMergeName">
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                  <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" HorizontalAlignment="Left">
+                    <TextBlock Classes.merged="{Binding IsMerged}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  </CheckBox>
+                  <TextBlock Grid.Column="1" Classes="note" Text="{Binding NoteText}" VerticalAlignment="Center"
+                             MaxWidth="270" TextTrimming="CharacterEllipsis" Margin="12,0,0,0"
+                             ToolTip.Tip="{Binding NoteText}" IsVisible="{Binding HasNote}" />
+                  <TextBlock Grid.Column="2" Classes="num" Text="{Binding CountText}" VerticalAlignment="Center"
+                             MinWidth="56" TextAlignment="Right" Margin="12,0,8,0" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Border>
+    </StackPanel>
+
+    <TextBlock Name="MergeError" Text="{Binding Error}" TextWrapping="Wrap" Foreground="{StaticResource Loss}"
+               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+      <Button Name="MergeSave" Content="{l:T 保存}" MinWidth="80" IsDefault="True" IsEnabled="{Binding CanSave}"
+              Click="OnSave" />
+      <Button Name="MergeCancel" Content="{l:T キャンセル}" MinWidth="80" IsCancel="True" Click="OnCancel" />
+    </StackPanel>
+  </StackPanel>
+</Window>

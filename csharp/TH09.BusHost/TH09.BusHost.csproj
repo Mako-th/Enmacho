@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Tick Busの「席を作る側」。
+    ホストは役割であって場所ではない。常駐プロセスは作らず、Shell（監視ON）とDrive（走査）の両方がこのライブラリで役割を演じる。
+    そのためexeではなくLibraryにする（`TH09.ProcView`と同じ）。
+    `TH09.TickBus`に足さない理由: あちらは`OpenExisting` ＋ `Rights.Read`だけを持つ前提でパリティの検査が組んであり、足すとShellの参照が自動的に「作る能力」を得る。
+    `TH09.Drive`に足さない理由: 席の正当な参照者は {Shell(監視), Drive(走査)} の2つ。入力コマンドを書く能力の参照者は {Drive} だけ。参照者の集合が違う能力は同居させない。
+    このアセンブリの規則（`csharp/tools/test_bus_host.py`が語と実行時の公開面で検査する）:
+      * `cmd_*`（`cmd_fields` / `cmd_mask` / `cmd_ticks` / `cmd_seq` / `cmd_ack`）を1語も書かない。初期化は「初期ヘッダを丸ごと書く」形にして、入力コマンドの語を名指ししない。入力を書く能力は`TH09.Drive`のもの。
+      * 公開面に書き込み可能なビューを出さない。公開するのは不透明なkeep-aliveハンドル（`BusSeat : IDisposable`）と読み取り専用ビューだけ。汎用の`WriteHeader`を置かない。
+      * `CreateNew`を使わない（`CreateOrOpen` ＋ 条件つき初期化だけ）。
+      * OSの入力注入・フォアグラウンド奪取・相手プロセスへの書き込みの語を持たない。
+      * `Process.Start`は注入exeを起動する`InjectorControl.Run`の1か所だけで、止めるのもそのexeだけ。ゲームを探す・止める語は持たない。
+    `ProjectReference`は`TH09.TickBus` 1本だけ（レイアウトの知識をコピーしないため）。`TH09.Record`は参照しない（DBへ書く機能を引き込まない）。
+  -->
+
+  <PropertyGroup>
+    <!-- 役割を演じるための部品なのでLibrary。exeを持たない ＝ 単体では何も起動できない。 -->
+    <OutputType>Library</OutputType>
+    <!-- TFMとRIDはcsharp/Directory.Build.propsが唯一の決定点。ここにバージョンを書かない。 -->
+    <TargetFramework>$(Th09TargetFramework)</TargetFramework>
+    <RuntimeIdentifier>$(Th09RuntimeIdentifier)</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>TH09.BusHost</RootNamespace>
+    <!-- 語名も状態名もASCII。比較は全部Ordinalでカルチャに依存しない。 -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- `AllowUnsafeBlocks`は入れない。ヘッダ256Bの読み書きは`MemoryMappedViewStream`（ただのStream）で足りるのでポインタを取る理由が無い。
+         共有メモリを触る面を必要最小限に保つ（`TH09.ProcView`と同じ判断）。 -->
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- AOTの警告は抑止せず出させる（抑止して0にしても壊れる場所が見えなくなるだけ）。 -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TH09.TickBus\TH09.TickBus.csproj" />
+  </ItemGroup>
+
+</Project>

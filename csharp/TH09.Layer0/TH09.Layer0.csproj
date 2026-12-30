@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 段2は既存のLayer 0を読んで突き合わせるツールでもあるのでコンソールにする（段4と同じ形）。
+         CIでも手元でも同じ1コマンドで回せる。 -->
+    <OutputType>Exe</OutputType>
+    <!-- 配るexeをpublishするときはライブラリにする。exeのままだとAOTがProgram.Mainごと検査用の機能を配るexeへ入れる。 -->
+    <OutputType Condition="'$(Th09ToolEntries)' == 'false'">Library</OutputType>
+    <!-- TFMとRIDはcsharp/Directory.Build.propsが唯一の決定点。ここにバージョンを書かない。 -->
+    <TargetFramework>$(Th09TargetFramework)</TargetFramework>
+    <RuntimeIdentifier>$(Th09RuntimeIdentifier)</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>th09_layer0</AssemblyName>
+    <RootNamespace>TH09.Layer0</RootNamespace>
+    <!-- 配布される本体と同じ条件で書く。列名も語名もASCIIなのでICUは要らない。
+         比較・並べ替えは全部Ordinalでカルチャに依存しない。
+         コードポイント順の並びと揃うのはOrdinalだけ。 -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- AOTの警告は抑止せず出させる。抑止して0にしても壊れる場所が見えなくなるだけ。 -->
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Layer 0はsqliteのサイドカーDB。バージョンはDirectory.Build.propsに書くのでここに数字を書かない。 -->
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="$(MicrosoftDataSqliteVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Pythonのツールはビルドに入れない。
+         既定で *.csしか拾わないが、入れていないことを明示しておく。 -->
+    <None Include="tools\**\*.py" />
+  </ItemGroup>
+
+  <!--
+    Layer 0のDDL（3表 ＋ 索引）と書く側の既定値。csharp/Generated/Layer0/の作成物を取り込む。
+    作成物は手で直す原本で、ビルドでは作り直さない。取り込みをtargetの中に置く理由はDirectory.Build.propsと同じ。
+    読む側は元のDBのsqlite_masterを流す形なので、元のDBが無いと空からLayer 0を作れない。書き足すLayer0Writerにこの作成物が要る。
+  -->
+  <Target Name="Th09IncludeLayer0Generated" BeforeTargets="BeforeCompile">
+    <ItemGroup>
+      <Compile Include="$(MSBuildThisFileDirectory)..\Generated\Layer0\Th09Layer0*.g.cs" />
+    </ItemGroup>
+  </Target>
+
+</Project>

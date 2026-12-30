@@ -1,0 +1,2 @@
+*.bat text eol=crlf
+csharp/Generated/**/*.g.cs text eol=crlf

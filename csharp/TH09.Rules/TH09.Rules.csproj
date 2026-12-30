@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    対戦と記録の「計算だけの規則」を集める部品（判定・数え方・畳み方）。
+    DBも画面もファイルも知らないので、ProjectReferenceもPackageReferenceも1本も持たない。
+    SQLiteの文と読み出し、ファイル、プロセスを触る型はTH09.Recordに置く。
+
+    このアセンブリの規則（`csharp/tools/test_rules_pure.py`が検査する）:
+      * ProjectReference / PackageReferenceが0本
+      * ソースにSQLite・ファイル・プロセス・Win32のAPIの語が無い
+  -->
+
+  <PropertyGroup>
+    <!-- 部品なのでLibrary。exeを持たない ＝ 単体では何も起動できない。 -->
+    <OutputType>Library</OutputType>
+    <!-- TFMとRIDはcsharp/Directory.Build.propsが唯一の決定点。ここにバージョンを書かない。 -->
+    <TargetFramework>$(Th09TargetFramework)</TargetFramework>
+    <RuntimeIdentifier>$(Th09RuntimeIdentifier)</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>TH09.Rules</RootNamespace>
+    <!-- 並べ替えは全部Ordinalでカルチャに依存しない。 -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- AOTの警告は抑止せず出させる。抑止して0にしても壊れる場所が見えなくなるだけのため。 -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!--
+    表示名（mode / difficulty / character）と対戦の区分の語。csharp/Generated/Record/の作成物のうちTh09RecordLabels.g.csだけを取り込む。
+    作成物はinternalなので、同じファイルを取り込むTH09.RecordやTH09.Driveと型が重ならない（CS0436を出さない）。
+  -->
+  <Target Name="Th09IncludeRulesGenerated" BeforeTargets="BeforeCompile">
+    <ItemGroup>
+      <Compile Include="$(MSBuildThisFileDirectory)..\Generated\Record\Th09RecordLabels.g.cs" />
+    </ItemGroup>
+  </Target>
+
+</Project>

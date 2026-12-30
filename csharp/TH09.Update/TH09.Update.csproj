@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    自動更新の入れ替え用のexe。本体（Shell）は起動時の更新確認で［はい］が選ばれると自分を閉じる前にこのexeを %TEMP%下へコピーして起動する。
+    本体のexeやDLLは実行中に上書きできないので上書きする側を別のexeに分けてある。
+
+    誰も参照せず何も参照しない葉。記録（DB）・設定・ゲームには触らず入れ替え先のフォルダにある「zipに入っているファイル」だけに触る。
+    記録と設定の名前がzipに入っていたら何も書かずに中止する。
+    Avaloniaは使わない。進み具合はコンソールに、確認とエラーはWin32のMessageBoxWに出す。
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- TFMとRIDはcsharp/Directory.Build.propsが唯一の決定点。 -->
+    <TargetFramework>$(Th09TargetFramework)</TargetFramework>
+    <RuntimeIdentifier>$(Th09RuntimeIdentifier)</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- exe名の唯一の決定点はcsharp/Directory.Build.propsの $(Th09UpdateAssemblyName)
+         （開発者版th09_update ／ 配布版EnmaCho_update）。ここにコピーを持たない。 -->
+    <AssemblyName>$(Th09UpdateAssemblyName)</AssemblyName>
+    <RootNamespace>TH09.Update</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- URLを受け付けるかを聞く検査用の機能は開発者版だけ。 -->
+  <PropertyGroup Condition="'$(Th09Dev)' == 'true'">
+    <DefineConstants>$(DefineConstants);TH09_DEV</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 開き直しの機能（DriveLauncher.Relaunch）だけを呼ぶ。プロセスを起動する語はこちらに1つも無い。 -->
+    <ProjectReference Include="..\TH09.Launch\TH09.Launch.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- AOTの警告は抑止せず出させる。 -->
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>

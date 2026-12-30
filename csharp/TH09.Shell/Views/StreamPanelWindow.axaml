@@ -1,0 +1,62 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:TH09.Shell.ViewModels"
+        xmlns:l="using:TH09.Shell"
+        x:Class="TH09.Shell.Views.StreamPanelWindow"
+        x:DataType="vm:StreamPanelViewModel"
+        Title="{l:T 配信パネル}"
+        Topmost="{Binding Options.Topmost}"
+        WindowDecorations="{Binding WindowDecorations}"
+        Background="{Binding BackgroundBrush}"
+        ShowInTaskbar="True">
+
+
+  <Window.ContextFlyout>
+    <MenuFlyout>
+      <MenuItem Header="{l:T 表示項目}">
+        <MenuItem Name="StreamItemSb" Header="SB" ToggleType="CheckBox"
+                  IsChecked="{Binding ShowSb, Mode=TwoWay}" />
+        <MenuItem Name="StreamItemPb" Header="PB" ToggleType="CheckBox"
+                  IsChecked="{Binding ShowPb, Mode=TwoWay}" />
+        <MenuItem Name="StreamItemTarget" Header="Target" ToggleType="CheckBox"
+                  IsChecked="{Binding ShowTarget, Mode=TwoWay}" />
+        <MenuItem Name="StreamItemWr" Header="WR" ToggleType="CheckBox"
+                  IsChecked="{Binding ShowWr, Mode=TwoWay}" />
+      </MenuItem>
+      <MenuItem Header="{l:T 背景色}">
+        <MenuItem Header="{l:T 黒}" Command="{Binding SetBackgroundCommand}"
+                  CommandParameter="{x:Static vm:StreamPanelViewModel.BlackHex}" />
+        <MenuItem Header="{l:T 濃紺}" Command="{Binding SetBackgroundCommand}"
+                  CommandParameter="{x:Static vm:StreamPanelViewModel.NavyHex}" />
+        <MenuItem Header="{l:T 緑（クロマキー）}" Command="{Binding SetBackgroundCommand}"
+                  CommandParameter="{x:Static vm:StreamPanelViewModel.GreenHex}" />
+        <MenuItem Header="{l:T マゼンタ（クロマキー）}" Command="{Binding SetBackgroundCommand}"
+                  CommandParameter="{x:Static vm:StreamPanelViewModel.MagentaHex}" />
+      </MenuItem>
+      <MenuItem Header="{l:T 文字拡大}" Command="{Binding EnlargeFontCommand}" />
+      <MenuItem Header="{l:T 文字縮小}" Command="{Binding ShrinkFontCommand}" />
+      <Separator />
+      <MenuItem Header="{l:T 常に手前の切り替え（排他フルスクリーンと併用しないでください）}"
+                Command="{Binding ToggleTopmostCommand}" />
+      <MenuItem Header="{l:T 枠なし表示の切り替え（ドラッグで移動）}" Command="{Binding ToggleBorderlessCommand}" />
+      <MenuItem Header="{Binding ResetSizeLabel}" Command="{Binding ResetSizeCommand}" />
+      <MenuItem Header="{l:T 画面外へ退避}" Command="{Binding HideOffscreenCommand}" />
+      <MenuItem Header="{l:T 画面に復帰}" Command="{Binding ShowOnscreenCommand}" />
+      <Separator />
+      <MenuItem Header="{l:T 閉じる}" Command="{Binding CloseCommand}" />
+    </MenuFlyout>
+  </Window.ContextFlyout>
+
+  <Border Name="DragSurface" Background="Transparent">
+    <DockPanel>
+      <TextBlock Name="PanelBand" DockPanel.Dock="Top" Margin="16,10,16,0" TextWrapping="Wrap"
+                 Text="{Binding BandText}" IsVisible="{Binding HasBand}"
+                 Foreground="{StaticResource StreamFg}" />
+      <ScrollViewer Padding="16,14" HorizontalScrollBarVisibility="Auto">
+        <SelectableTextBlock Name="PanelText" Text="{Binding Text}"
+                             FontFamily="{StaticResource MonoFont}"
+                             FontSize="{Binding FontSize}" Foreground="{StaticResource StreamFg}" />
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</Window>

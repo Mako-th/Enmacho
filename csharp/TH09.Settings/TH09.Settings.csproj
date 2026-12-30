@@ -1,0 +1,70 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    設定（EnmaCho.iniの鍵・読み書き・更新）と置き場所（Paths）を置くライブラリ。他のプロジェクトを参照しない。
+    ProjectReferenceもPackageReferenceも持たない（TH09.Record・TH09.Layer0・TH09.TickBus・SQLiteを引き込まない）。
+    設定のコードがDBや記録の処理に依存しないことは、この参照の向きで守る（csharp/tools/test_settings_layer.pyが見る）。
+    TH09.Recordがこちらを参照する。向きを逆にしない。
+  -->
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <!-- TFMとRIDはcsharp/Directory.Build.propsが唯一の決定点。ここにバージョンを書かない。 -->
+    <TargetFramework>$(Th09TargetFramework)</TargetFramework>
+    <RuntimeIdentifier>$(Th09RuntimeIdentifier)</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>TH09.Settings</RootNamespace>
+    <!-- 並べ替えは全部Ordinalでカルチャに依存しない。 -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- AOTの警告は抑止せず出させる。抑止して0にすると壊れる場所が見えなくなるだけ。 -->
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!--
+    配布版か開発者版かを渡す。TH09.RecordのTh09GenerateRecordBuildInfoと同じ形（$(Th09Dev)を読むだけの .g.cs）。
+    Paths.Resolveが読み、配布版は目印を探して上へ辿らない。
+  -->
+  <Target Name="Th09GenerateSettingsBuildInfo" BeforeTargets="BeforeCompile">
+    <PropertyGroup>
+      <Th09SettingsBuildInfoFile>$(IntermediateOutputPath)Th09SettingsBuildInfo.g.cs</Th09SettingsBuildInfoFile>
+      <Th09IsDistLiteral>true</Th09IsDistLiteral>
+      <Th09IsDistLiteral Condition="'$(Th09Dev)' == 'true'">false</Th09IsDistLiteral>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" Condition="!Exists('$(IntermediateOutputPath)')" />
+    <ItemGroup>
+      <Th09SettingsBuildInfoLine Remove="@(Th09SettingsBuildInfoLine)" />
+      <Th09SettingsBuildInfoLine Include="namespace TH09.Settings%3B" />
+      <Th09SettingsBuildInfoLine Include="internal static class SettingsBuildInfo" />
+      <Th09SettingsBuildInfoLine Include="{" />
+      <Th09SettingsBuildInfoLine Include="    internal static bool IsDistribution =&gt; $(Th09IsDistLiteral)%3B" />
+      <Th09SettingsBuildInfoLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(Th09SettingsBuildInfoFile)" Lines="@(Th09SettingsBuildInfoLine)"
+                       Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(Th09SettingsBuildInfoFile)" />
+      <FileWrites Include="$(Th09SettingsBuildInfoFile)" />
+    </ItemGroup>
+  </Target>
+
+  <!--
+    被弾窓長の既定・上下限と遊び方の語（csharp/Generated/Record/Th09RecordHitWindow.g.cs）。設定の既定値と丸めが引く。
+    作成物は手で直す原本で、ビルドでは作り直さない。internalなので、同じ作成物を取り込むTH09.Recordとは型が衝突しない。
+  -->
+  <Target Name="Th09IncludeSettingsGenerated" BeforeTargets="BeforeCompile">
+    <ItemGroup>
+      <Compile Include="$(MSBuildThisFileDirectory)..\Generated\Record\Th09RecordHitWindow.g.cs" />
+    </ItemGroup>
+  </Target>
+
+</Project>

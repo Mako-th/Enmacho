@@ -1,0 +1,151 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- 「シェルとナビの契約」だけを持つプロジェクト。SDKスタイルのまま **/*.csを自動で拾わせる。タブを足す人はcsprojを編集せず .cs / .axamlを置くだけで済み、いちばん多い競合点が構造で消える。 -->
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- TFMとRIDはcsharp/Directory.Build.propsが唯一の決定点。ここに直書きしない。 -->
+    <TargetFramework>$(Th09TargetFramework)</TargetFramework>
+    <RuntimeIdentifier>$(Th09RuntimeIdentifier)</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <!-- [ObservableProperty]のpartialプロパティ形式はC# 13以降。TFM既定に引きずられないよう明示する -->
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- 配布物のexe名の唯一の決定点はcsharp/Directory.Build.propsの $(Th09ShellAssemblyName)（開発者版th09_shell / 配布版EnmaCho）。ここにコピーを持たない。 -->
+    <AssemblyName>$(Th09ShellAssemblyName)</AssemblyName>
+    <RootNamespace>TH09.Shell</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!-- 開発者版と配布版は同じプロジェクトのビルド構成の差で表し、フォルダを複製しない。配布版は監視（メモリ値の表示）とログのタブを持たないのでアセンブリは増やさずDev/ 配下のソースを配布版のビルドから外す。 -->
+  <!-- 既定は開発者版（Th09Devを渡さなければ全部入る）。配布版をビルドするときだけ -p:Th09Dev=falseを渡す。既定を決める所はcsharp/Directory.Build.propsの1か所。TH09.Drive / TH09.Launchも配布版のexe名 $(Th09ShellAssemblyName)などを読むのでShellの外に置いた。ここでは $(Th09Dev)を読むだけ。 -->
+
+  <PropertyGroup Condition="'$(Th09Dev)' == 'true'">
+    <!-- #if TH09_DEVを書いてよいのは3ファイルだけ（ShellViewModel.csのタブ登録 + ウィンドウのタイトル / Program.csの診断の振り分け / App.axaml.csのselftest引数の分岐）。数えるのは「ファイル」であって「出現」ではない。出現数はgrep -n "^#if TH09_DEV" で数える。 -->
+    <DefineConstants>$(DefineConstants);TH09_DEV</DefineConstants>
+  </PropertyGroup>
+
+  <!-- 配布版（Th09Dev=false）ではDev/ 配下のソースをビルドから外す。SDKの既定のglob（**/*.cs / **/*.axaml）から引き算する形にして、既定（開発者版）では何も書かずに拾わせる（新しいタブを足す人がcsprojを触らなくてよい）。 -->
+  <!-- .axamlの既定のglobはAvaloniaResourceではなくAvaloniaXaml。AvaloniaのAvaloniaBuildTasks.propsがAvaloniaXamlを .props（早い段階）で入れ、.targets（遅い段階）でAvaloniaResourceと合流させる。合流の前にAvaloniaResourceのRemoveを書いても空集合を引くだけで何も消えない（Dev/Viewsの .axamlがAVLN2000でビルドに失敗する）。AvaloniaXamlの方を引く。 -->
+  <ItemGroup Condition="'$(Th09Dev)' != 'true'">
+    <Compile Remove="Dev\**\*.cs" />
+    <AvaloniaXaml Remove="Dev\**\*.axaml" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- AOT。警告を抑止しない（抑止して0にすると壊れる場所を見えなくするだけ）。 -->
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- 全XAMLにx:DataTypeを付け、既定をコンパイル済みバインディングにする。ここを緩めると後から書くタブのXAML全部が実行時に黙って壊れる。 -->
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="Avalonia.Skia" Version="$(AvaloniaVersion)" />
+    <PackageReference Include="SkiaSharp" Version="$(SkiaSharpVersion)" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="$(CommunityToolkitMvvmVersion)" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="$(MicrosoftDataSqliteVersion)" />
+  </ItemGroup>
+
+  <!-- Dev/TouchCheck.csがウィンドウを画面に出さずにキーとマウスを通すため。配布版はDev/ ごとビルドから外れるので参照しない。 -->
+  <ItemGroup Condition="'$(Th09Dev)' == 'true'">
+    <PackageReference Include="Avalonia.Headless" Version="$(AvaloniaVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- コピーを作らずにTH09.Analysis（段6の分析）を参照する（コピーが古いまま残ると直るのが片側だけになる）。被弾窓は表示のたびに作るのでシェルはTH09.Analysisを直接呼ぶ。 -->
+    <ProjectReference Include="..\TH09.Analysis\TH09.Analysis.csproj" />
+    <!-- TH09.Layer0は直接参照しない。Layer 0の解釈はTH09.Analysis（段6）が持つ。使わない参照は「Analysisを迂回してLayer 0を直に読む」誘惑になる。dllはTH09.AnalysisとTH09.Recordが参照しているので出力には入る。古いexeを止める前検査（run_all_tests.pyのstale_projects()）はcsprojの推移閉包で見る。そのためTH09.Layer0を直すとShellも止まる。 -->
+    <!-- 共有物の置き場所はTH09.Settings/Paths.csただ1つが決定点。シェルが自分で組み立てない。 -->
+    <ProjectReference Include="..\TH09.Record\TH09.Record.csproj" />
+    <!-- 段1（共有メモリの読み出し）。「プレイ」と「監視モード」のタブが要る。読み取り専用の実装しか持たない（OpenExisting + Rights.Read。CreateNewはソースに1語も無い）ので、シェルからゲームへ書き込む手段は構造上できない。 -->
+    <ProjectReference Include="..\TH09.TickBus\TH09.TickBus.csproj" />
+    <!-- ゲームのメモリを読む（書かない）ための参照。監視タブの「未取得22語」（キャリー4 + CPU設定表14 + 派生4）に要る。書くWin32は1つも宣言していない（OpenProcessは PROCESS_VM_READ | PROCESS_QUERY_LIMITED_INFORMATION だけ）。書き込み（SQLiteの読み書き）と同居させない。同居させるとこの参照がシェルへ書き込みの能力を運ぶ。 -->
+    <ProjectReference Include="..\TH09.ProcView\TH09.ProcView.csproj" />
+    <!-- Tick Busの席を作る側（TH09.BusHost）と注入exeを起動する側は参照しない。席を作るのは子（th09_drive）だけ。Shellの監視タブは子の席を読むだけにする（配布版は監視を省くのでShellに席を作る能力を残さない）。読む側（TH09.TickBusの OpenExisting + Rights.Read）だけで監視タブは足りる。 -->
+    <!-- Shellからth09_driveを子として起動する狭いエントリ。exeのパス・生のargv・文字列のオプションは受け取らず、Process.Startは参照先の1か所だけ。Shellの禁止語12は1語も緩めない。 -->
+    <ProjectReference Include="..\TH09.Launch\TH09.Launch.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 計算だけの規則（TH09.Rules）。TH09.Record経由で届くので参照の辺は増やさない。 -->
+    <Using Include="TH09.Rules" />
+    <!-- 設定と置き場所（AppSettings / Pathsほか）はTH09.Settings。TH09.Record経由で参照が届くので、ここでは名前空間を受けるだけ。 -->
+    <Using Include="TH09.Settings" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- 参照に付随して運ばれる .pdb / .xmlを空にして、配布物の数え方を濁さない。 -->
+    <AllowedReferenceRelatedFileExtensions>none</AllowedReferenceRelatedFileExtensions>
+  </PropertyGroup>
+
+  <!-- 参照先がExeなので *.runtimeconfig.json / *.deps.jsonがpublishに混ざる。AOTのexeはこれを読まず、配布物の数え方を濁すだけなので落とす。 -->
+  <Target Name="Th09DropReferencedAppFilesFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+          Condition="$([System.String]::Copy('%(Filename)').EndsWith('.runtimeconfig'))
+                     Or $([System.String]::Copy('%(Filename)').EndsWith('.deps'))" />
+    </ItemGroup>
+  </Target>
+
+  <!-- 開発中のビルド出力にだけth09_driveをコピーする。TH09.Launch\DriveExecutable.csの決定点AppContext.BaseDirectoryが指すのはいつも起動したShell自身の隣。隣に無いと監視ボタンが「開始できません」になる。 -->
+  <!-- ProjectReferenceにしない理由: TH09.Driveは参照者ゼロの葉とし、参照そのもので能力が運ばれることを禁じている。ビルドしたexeをファイルとして隣へコピーするのは参照ではない。ShellはTH09.Launch経由でしかth09_driveを起動できない。TH09.Driveの参照者0の完全一致を緩めない。このtarget・このcsprojのどこにもTH09.Driveのプロジェクトファイル名を文字で書かない。 -->
+  <!-- 配布物（publish）には効かせない（配布物の集め方はdist/ が決める）。$(PublishDir)は使わない: dotnet buildでも既定値（bin\...\publish\）が入っているので空かどうかではpublishを区別できない。区別できるのは $(_IsPublishing)（dotnet publishの中でだけtrue）だけ。 -->
+  <!-- 開発者版か配布版かをコードへ渡す唯一の処理。Directory.Build.propsの $(Th09Dev)を読むだけの小さな .g.csをビルドのたびに書く（TH09.LaunchのTh09GenerateDriveExeNameと同じ形。純粋なMSBuild）。#if TH09_DEVを増やさず「配布版か」を実行時の値で持つため（起動時の更新チェックは配布版だけ）。; は %3Bで逃がす（Includeの区切りと読まれるため）。 -->
+  <Target Name="Th09GenerateBuildInfo" BeforeTargets="BeforeCompile">
+    <PropertyGroup>
+      <Th09BuildInfoFile>$(IntermediateOutputPath)Th09BuildInfo.g.cs</Th09BuildInfoFile>
+      <Th09IsDevLiteral>false</Th09IsDevLiteral>
+      <Th09IsDevLiteral Condition="'$(Th09Dev)' == 'true'">true</Th09IsDevLiteral>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" Condition="!Exists('$(IntermediateOutputPath)')" />
+    <ItemGroup>
+      <Th09BuildInfoLine Remove="@(Th09BuildInfoLine)" />
+      <Th09BuildInfoLine Include="namespace TH09.Shell.Data%3B" />
+      <Th09BuildInfoLine Include="internal static class BuildInfo" />
+      <Th09BuildInfoLine Include="{" />
+      <Th09BuildInfoLine Include="    internal static bool IsDev =&gt; $(Th09IsDevLiteral)%3B" />
+      <Th09BuildInfoLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(Th09BuildInfoFile)" Lines="@(Th09BuildInfoLine)"
+                       Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(Th09BuildInfoFile)" />
+      <FileWrites Include="$(Th09BuildInfoFile)" />
+    </ItemGroup>
+  </Target>
+
+  <PropertyGroup>
+    <Th09DriveOutDir>$(MSBuildThisFileDirectory)..\TH09.Drive\bin\$(Configuration)\$(TargetFramework)\$(RuntimeIdentifier)\</Th09DriveOutDir>
+  </PropertyGroup>
+
+  <Target Name="Th09CopyDriveForDev" AfterTargets="Build"
+          Condition="'$(_IsPublishing)' != 'true'">
+    <!-- exeがあるかだけをExists()で見る（Includeの ; 区切りにCondition="Exists('%(Identity)')" を付けてもバッチにならず0件になるため）。名前は $(Th09DriveAssemblyName)を読む（配布版ビルド -p:Th09Dev=falseではEnmaCho_drive.exeになり、リテラルのth09_drive.exeだとここでexeを見つけられず「まだビルドしていません」と言い続ける）。 -->
+    <PropertyGroup>
+      <Th09DriveBuilt Condition="Exists('$(Th09DriveOutDir)$(Th09DriveAssemblyName).exe')">true</Th09DriveBuilt>
+    </PropertyGroup>
+    <!-- th09_drive.* だけでは足りないのでDriveの出力を丸ごとコピーする。th09_drive.exeは実行時にTH09.BusHost.dllとth09_replay.dllを読み、4ファイルだけだと子が立ち上がってからFileNotFoundExceptionで落ち、シェルには「監視を始められません」としか出ない。AOT publish（publish_aot.bat）は自己完結のexeになるのでこの穴は素のビルドにだけ出る。名前の表を書かない（プロジェクトが増えても片方だけ直らない）。.pdbは拾わない。SkipUnchangedFilesがあるので2回目からはコピーしない。Driveを先にビルドすること（build_dev.batの順）: 古いと共通のdll（th09_record.dllなど）を古いバージョンで上書きする。ビルドされていなければ下のWarningが出る。 -->
+    <ItemGroup Condition="'$(Th09DriveBuilt)' == 'true'">
+      <Th09DriveFiles Include="$(Th09DriveOutDir)*.exe;$(Th09DriveOutDir)*.dll;$(Th09DriveOutDir)*.deps.json;$(Th09DriveOutDir)*.runtimeconfig.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(Th09DriveFiles)" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true"
+          Condition="'$(Th09DriveBuilt)' == 'true'" />
+    <!-- フォルダだけ渡す（プロジェクトファイル名を文字で書かない）。dotnet buildはフォルダの中の唯一の .*projを自分で見つける。 -->
+    <Warning Condition="'$(Th09DriveBuilt)' != 'true'"
+             Text="$(Th09DriveAssemblyName) がまだ建っていません: dotnet build -c Release csharp/TH09.Drive -p:Th09Dev=$(Th09Dev)" />
+  </Target>
+
+</Project>

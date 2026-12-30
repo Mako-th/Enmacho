@@ -1,0 +1,283 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:TH09.Shell.ViewModels"
+             xmlns:data="using:TH09.Shell.Data"
+             xmlns:v="using:TH09.Shell.Views"
+             xmlns:l="using:TH09.Shell"
+             x:Class="TH09.Shell.Views.TimelineView"
+             x:DataType="vm:TimelineViewModel">
+
+
+  <UserControl.Styles>
+    <Style Selector="Button.seg">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="10,3,10,4" />
+      <Setter Property="Foreground" Value="{StaticResource Sub}" />
+    </Style>
+    <Style Selector="Button.seg.on">
+      <Setter Property="BorderBrush" Value="{StaticResource Fg}" />
+      <Setter Property="Foreground" Value="{StaticResource Fg}" />
+    </Style>
+    <Style Selector="Button.mini">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="5,0,5,1" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{StaticResource Sub}" />
+    </Style>
+    <Style Selector="TextBlock.grp">
+      <Setter Property="Foreground" Value="{StaticResource Sub}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.k">
+      <Setter Property="Foreground" Value="{StaticResource Sub}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.val">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.val.digits">
+      <Setter Property="MinHeight" Value="16" />
+    </Style>
+    <Style Selector="TextBlock.side">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="CheckBox.cell">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="4,0,0,0" />
+      <Setter Property="Margin" Value="0,-4" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="CheckBox.p1:checked /template/ Border#NormalRectangle">
+      <Setter Property="Background" Value="{StaticResource P1}" />
+      <Setter Property="BorderBrush" Value="{StaticResource P1}" />
+    </Style>
+    <Style Selector="CheckBox.p2:checked /template/ Border#NormalRectangle">
+      <Setter Property="Background" Value="{StaticResource P2}" />
+      <Setter Property="BorderBrush" Value="{StaticResource P2}" />
+    </Style>
+    <Style Selector="CheckBox.cell:checked /template/ Path#CheckGlyph">
+      <Setter Property="Fill" Value="{StaticResource Bg}" />
+    </Style>
+    <Style Selector="Border.cellhead">
+      <Setter Property="Height" Value="22" />
+      <Setter Property="Padding" Value="0,0,18,0" />
+      <Setter Property="BorderBrush" Value="{StaticResource Rule}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.cellrow">
+      <Setter Property="Height" Value="22" />
+      <Setter Property="Padding" Value="0,0,18,0" />
+      <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+      <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.num > :is(Control)">
+      <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+  </UserControl.Styles>
+
+  <UserControl.Resources>
+    <DataTemplate x:Key="TrendPairRowTemplate" x:DataType="vm:TrendPairRow">
+      <Grid ColumnDefinitions="*,42,42" Height="24">
+        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+          <Border Width="14" Height="3" VerticalAlignment="Center" Background="{Binding First.Swatch}"
+                  IsVisible="{Binding First.Swatch, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <v:TrendGlyph Glyph="{Binding Glyph}" Fill="{StaticResource Sub}" VerticalAlignment="Center"
+                        IsVisible="{Binding HasGlyph}" />
+          <TextBlock Text="{Binding Display}" VerticalAlignment="Center" />
+        </StackPanel>
+        <Panel Grid.Column="1" IsVisible="{Binding P1, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <CheckBox Classes="cell p1" DataContext="{Binding P1}" x:DataType="vm:ITrendCheck"
+                    IsChecked="{Binding IsOn}" AutomationProperties.Name="{Binding Display}">
+            <TextBlock Text="{Binding CountText}" Classes="k" FontSize="10" />
+          </CheckBox>
+        </Panel>
+        <Panel Grid.Column="2" IsVisible="{Binding P2, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <CheckBox Classes="cell p2" DataContext="{Binding P2}" x:DataType="vm:ITrendCheck"
+                    IsChecked="{Binding IsOn}" AutomationProperties.Name="{Binding Display}">
+            <TextBlock Text="{Binding CountText}" Classes="k" FontSize="10" />
+          </CheckBox>
+        </Panel>
+        <Panel Grid.Column="1" Grid.ColumnSpan="2" HorizontalAlignment="Center"
+               IsVisible="{Binding Both, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <CheckBox Classes="cell" DataContext="{Binding Both}" x:DataType="vm:ITrendCheck"
+                    IsChecked="{Binding IsOn}" AutomationProperties.Name="{Binding Display}" />
+        </Panel>
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <DockPanel LastChildFill="True">
+
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{StaticResource Line}"
+            Padding="{StaticResource BandPad}">
+      <WrapPanel Orientation="Horizontal" ItemSpacing="18" LineSpacing="6">
+
+        <ItemsControl ItemsSource="{Binding RoundTabs}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:TrendRoundTab">
+              <Button Classes="seg" Classes.on="{Binding IsActive}" Content="{Binding Label}"
+                      Command="{Binding $parent[ItemsControl].((vm:TimelineViewModel)DataContext).ShowRoundCommand}"
+                      CommandParameter="{Binding Index}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button Classes="seg" Classes.on="{Binding IsOverlay}" Content="{l:T 重ねる}"
+                  Command="{Binding SetModeCommand}" CommandParameter="over" />
+          <Button Classes="seg" Classes.on="{Binding IsStacked}" Content="{l:T 積む}"
+                  Command="{Binding SetModeCommand}" CommandParameter="stack" />
+          <Button Classes="seg" Classes.on="{Binding IsSolo}" Content="{l:T 単体}"
+                  Command="{Binding SetModeCommand}" CommandParameter="solo" />
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <Button Classes="seg" Classes.on="{Binding IsColorPlayer}" Content="{l:T 色＝プレイヤー}"
+                  IsEnabled="{Binding !IsOverlay}"
+                  Command="{Binding SetColorModeCommand}" CommandParameter="player" />
+          <Button Classes="seg" Classes.on="{Binding IsColorStatus}" Content="{l:T 色＝ステータス}"
+                  Command="{Binding SetColorModeCommand}" CommandParameter="status" />
+          <TextBlock Classes="k" Text="{l:T 実線＝1P、破線＝2P}" IsVisible="{Binding ByStatus}" />
+        </StackPanel>
+
+      </WrapPanel>
+    </Border>
+
+    <Border DockPanel.Dock="Top" Padding="{StaticResource BandPad}"
+            IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+      <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" />
+    </Border>
+
+    <Border DockPanel.Dock="Top" BorderThickness="0,0,0,1" BorderBrush="{StaticResource Line}"
+            Padding="16,8,16,8" IsVisible="{Binding HasRound}">
+      <StackPanel Spacing="4">
+        <ItemsControl ItemsSource="{Binding Info.Common}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="16" LineSpacing="3" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:KvRow">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="{Binding K}" Classes="k" />
+                <TextBlock Text="{Binding V}" Classes="val" Classes.digits="{Binding V, Converter={x:Static data:DigitText.Converter}}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                      IsVisible="{Binding Info.HasColumns}">
+          <StackPanel Orientation="Horizontal">
+            <StackPanel>
+              <Border Classes="cellhead" />
+              <Border Classes="cellrow"><TextBlock Classes="side p1" Text="1P" /></Border>
+              <Border Classes="cellrow" BorderThickness="0"><TextBlock Classes="side p2" Text="2P" /></Border>
+            </StackPanel>
+            <ItemsControl ItemsSource="{Binding Info.Columns}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:TrendInfoColumn">
+                  <StackPanel>
+                    <Border Classes="cellhead" Classes.num="{Binding IsNumber}">
+                      <TextBlock Text="{Binding Header}" Classes="k" />
+                    </Border>
+                    <Border Classes="cellrow" Classes.num="{Binding IsNumber}">
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <TextBlock Text="{Binding P1.V}" Classes="val" Classes.digits="{Binding P1.V, Converter={x:Static data:DigitText.Converter}}" />
+                        <TextBlock Text="{Binding P1.Sub}" Classes="k"
+                                   IsVisible="{Binding P1.Sub, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                    </Border>
+                    <Border Classes="cellrow" Classes.num="{Binding IsNumber}" BorderThickness="0">
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <TextBlock Text="{Binding P2.V}" Classes="val" Classes.digits="{Binding P2.V, Converter={x:Static data:DigitText.Converter}}" />
+                        <TextBlock Text="{Binding P2.Sub}" Classes="k"
+                                   IsVisible="{Binding P2.Sub, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      </StackPanel>
+                    </Border>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </ScrollViewer>
+
+        <TextBlock Classes="note" Text="{Binding CountNote}" TextWrapping="Wrap" />
+      </StackPanel>
+    </Border>
+
+    <Grid ColumnDefinitions="272,*">
+
+      <ScrollViewer Grid.Column="0" Padding="12,8,14,12">
+        <StackPanel>
+
+          <StackPanel Orientation="Horizontal" Spacing="4">
+            <Button Classes="mini" Content="{l:T すべて表示}"
+                    Command="{Binding SetGroupCommand}" CommandParameter="&#x09;1" />
+            <Button Classes="mini" Content="{l:T すべて非表示}"
+                    Command="{Binding SetGroupCommand}" CommandParameter="&#x09;0" />
+          </StackPanel>
+
+          <ItemsControl ItemsSource="{Binding Groups}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TrendGroup">
+                <StackPanel Margin="0,8,0,0">
+                  <Grid ColumnDefinitions="*,42,42" Height="22">
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2">
+                      <TextBlock Text="{Binding Display}" Classes="grp" Margin="0,0,4,0" />
+                      <Button Classes="mini" Content="{l:T 全}" VerticalAlignment="Center"
+                              Command="{Binding $parent[ItemsControl].((vm:TimelineViewModel)DataContext).SetGroupCommand}"
+                              CommandParameter="{Binding OnArg}" />
+                      <Button Classes="mini" Content="{l:T 無}" VerticalAlignment="Center"
+                              Command="{Binding $parent[ItemsControl].((vm:TimelineViewModel)DataContext).SetGroupCommand}"
+                              CommandParameter="{Binding OffArg}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="1" Classes="side p1" Text="1P" Margin="3,0,0,0" IsVisible="{Binding HasSides}" />
+                    <TextBlock Grid.Column="2" Classes="side p2" Text="2P" Margin="3,0,0,0" IsVisible="{Binding HasSides}" />
+                  </Grid>
+                  <ItemsControl ItemsSource="{Binding Rows}"
+                                ItemTemplate="{StaticResource TrendPairRowTemplate}" />
+                </StackPanel>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Grid ColumnDefinitions="*,42,42" Height="22" Margin="0,8,0,0">
+            <TextBlock Grid.Column="0" Text="{l:T マーカー}" Classes="grp" />
+            <TextBlock Grid.Column="1" Classes="side p1" Text="1P" Margin="3,0,0,0" />
+            <TextBlock Grid.Column="2" Classes="side p2" Text="2P" Margin="3,0,0,0" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding EventRows}"
+                        ItemTemplate="{StaticResource TrendPairRowTemplate}" />
+
+          <Grid ColumnDefinitions="*,42,42" Height="22" Margin="0,8,0,0">
+            <TextBlock Grid.Column="0" Text="{l:T 座布団（帯）}" Classes="grp" />
+            <TextBlock Grid.Column="1" Classes="side p1" Text="1P" Margin="3,0,0,0" />
+            <TextBlock Grid.Column="2" Classes="side p2" Text="2P" Margin="3,0,0,0" />
+          </Grid>
+          <ItemsControl ItemsSource="{Binding BandRows}"
+                        ItemTemplate="{StaticResource TrendPairRowTemplate}" />
+
+        </StackPanel>
+      </ScrollViewer>
+
+      <ScrollViewer Grid.Column="1" Padding="0,6,12,12">
+        <v:TimelineCanvas Name="Canvas" Model="{Binding}" Revision="{Binding Revision}" />
+      </ScrollViewer>
+
+    </Grid>
+  </DockPanel>
+</UserControl>

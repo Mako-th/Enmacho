@@ -1,0 +1,102 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    走査の本体を置く葉のexe。誰も`TH09.Drive`を参照しない（走査は利用者がコマンドラインから起動する）のでここに能力が入ってもどこへも運ばれない。
+    自分の中に持つ能力は入力コマンドを書く機能（`TickBusInput` / `TickBusChannel`。`OpenExisting` ＋ `Rights.ReadWrite`）だけ。
+    共有メモリを作る動詞は持たない。共有メモリが無ければ開けずに失敗するので「ホストが先」が規律でなく構造になる。
+    プロセスの起動とDBへの書き込みは参照先にあり、こちらの本文には1語も出さない。
+    プロセスのメモリは`TH09.ProcView`経由で読むだけ（宣言は`OpenProcess` / `ReadProcessMemory` / `CloseHandle`の3つだけで書けるものは無い）。
+    `TH09.ProcView`を知っているのは`ProcViewMenuMemory.cs`の1枚だけ。`LiveMenuView`と`MenuMap`は`IMenuMemory`越しに読むのでゲーム無しで全部の枝を通せる。
+    メニューの定数は手で書かず、作成物（MenuMapLayout）から引く。
+  -->
+
+  <PropertyGroup>
+    <!-- 検査から出力を呼び出して突き合わせるツールでもあるのでGUIではなくコンソール。
+         XMLのコメントに2連ハイフンは書けないのでオプション名はProgram.csの側に書いてある。 -->
+    <OutputType>Exe</OutputType>
+    <!-- TFMとRIDはcsharp/Directory.Build.propsが唯一の決定点。ここにバージョンを書かない。 -->
+    <TargetFramework>$(Th09TargetFramework)</TargetFramework>
+    <RuntimeIdentifier>$(Th09RuntimeIdentifier)</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- 配布物のexe名の唯一の決定点はcsharp/Directory.Build.propsの
+         $(Th09DriveAssemblyName)（開発者版th09_drive ／ 配布版EnmaCho_drive）。
+         ここにコピーを持たない。 -->
+    <AssemblyName>$(Th09DriveAssemblyName)</AssemblyName>
+    <RootNamespace>TH09.Drive</RootNamespace>
+    <!-- メニューの語も画面IDもASCIIか固定の日本語なので比較・並べ替えは全部Ordinal。
+         数の書式もこれでinvariantに固定される（`%d`と文字をそろえるため）。 -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- `AllowUnsafeBlocks`は入れない。生のポインタを1つも触らない
+         （読み出しはinterface越し。こちらはアドレスを組み立てるだけ）。 -->
+  </PropertyGroup>
+
+  <!-- 検査用の診断はDev/に置き、開発者版だけに入れる。配布版（Th09Dev=false）はDev/をビルドから外し、Program.csの呼び出しは#if TH09_DEVで落ちる。 -->
+  <PropertyGroup Condition="'$(Th09Dev)' == 'true'">
+    <DefineConstants>$(DefineConstants);TH09_DEV</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(Th09Dev)' != 'true'">
+    <Compile Remove="Dev\**\*.cs" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- AOTの警告は抑止せず出させる。抑止すると壊れる場所が見えなくなるだけ。
+         このプロジェクトはNuGet依存ゼロ（作成された定数と標準ライブラリだけ）。 -->
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!--
+    `PackageReference`は0本。`ProjectReference`は5本（`TH09.TickBus` / `TH09.ProcView` / `TH09.Record` / `TH09.BusHost` / `TH09.Replay`）。
+    `TH09.TickBus`: 共有メモリの名前とヘッダの大きさをコピーしないために参照する。
+    あちらは読む機能（`OpenExisting` ＋ `Rights.Read`）しか持たないのでこの参照で運ばれる能力は無い。
+    ワードの位置は作成物（`TH09.Generated.TickWords`）から取り、手で書かない。
+    `TH09.Record`: 突合と自己ベストの昇格判定と同じ原本の面の数え方（`ReplayStages`）を使う。走査側にコピーすると数え方が2つに割れる。
+    本体DBを読み取り専用で開く機能（`RecordDb.OpenReadOnly` ＝ `Mode=ReadOnly` ＋ `PRAGMA query_only=1`の二重のガード）も使う。
+    Layer 0の置き場所（`Paths.Default.Layer0Db`）は組み立てずにここから取る（組み立てると再開が効かなくなることがある）。
+    越えない線は1本ある。走査の作業履歴を書く機能（`TH09.Record`の台帳）は呼ばない。対象選択は読むだけなので書く機能が要らない。
+    DBを触るのは`ScanTargets.cs`の1枚だけ。書く動詞は持たない。
+    `TH09.BusHost`: 共有メモリの確保（`TickBusHost.EnsureHosted`）と注入（`InjectorControl.EnsureHookRunning`）に使う。
+    入力注入にはフックが要り、フックには共有メモリが要る。共有メモリを後から作るとDLLはARMEDで立ち上がる（DLLは`OpenFileMappingW`するだけで自分では共有メモリを作らない）。
+    捕捉ループが読み取り側を作るまで注入を待つとその前にメニューを操作できないので、ここで注入する。
+    越えない線は1本ある。共有メモリを作る動詞をこちらへ持ち込まない。作るのは`TH09.BusHost`の中だけ。こちらは役割を演じるライブラリを呼ぶだけ。
+    呼ぶのは`AutoPlay.cs`の`BusHostSeats` 1枚だけ。注入exeを起動するのも`TH09.BusHost`の中なのでこちらに`Process.Start`は無い。
+    `TH09.Replay`: 登録の機能（`TH09.Record.ReplayRegistrar`）は復号しない。そのため復号（`ReplayDecode`）と所有・出所（`ReplayOwner`）はループの側で呼ぶ。
+    あちらは純関数だけでファイルを読む以外の能力は持たないので運ばれる能力は無い。
+    越えない線は1本ある。生のSQLの動詞はDrive全域で0件のままにする。書きは`ReplayRegistrar`の動詞を呼ぶだけ。公開面に接続が出ないのでSqliteの型は要らない。
+    `decoded_json`の文字列は`ReplayFactsJson.cs`が作る。`TH09.Replay.ParityJson`は使わない。あちらは区切りに空白を入れない文字列を作り、突き合わせがその形に依存している。
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\TH09.TickBus\TH09.TickBus.csproj" />
+    <ProjectReference Include="..\TH09.ProcView\TH09.ProcView.csproj" />
+    <ProjectReference Include="..\TH09.Record\TH09.Record.csproj" />
+    <ProjectReference Include="..\TH09.BusHost\TH09.BusHost.csproj" />
+    <ProjectReference Include="..\TH09.Replay\TH09.Replay.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 計算だけの規則（TH09.Rules）。TH09.Record経由で届くので参照の辺は増やさない。 -->
+    <Using Include="TH09.Rules" />
+    <!-- 設定と置き場所（AppSettings / Pathsほか）はTH09.Settings。TH09.Record経由で参照が届くので、ここでは名前空間を受けるだけ。 -->
+    <Using Include="TH09.Settings" />
+  </ItemGroup>
+
+  <!--
+    表示名（mode / difficulty / character）と`link_method`の値。csharp/Generated/Record/の作成物のうちTh09RecordLabels.g.csだけを取り込む。
+    作成物はinternalなので（publicにするとProjectReferenceで繋いだ側がCS0436を出す）、TH09.Recordを参照しただけでは見えない。
+    スキーマ（18表のDDL）と突き合わせの分類表は走査が表を作らないので要らない。
+    作成物は手で直す原本で、ビルドでは作り直さない。取り込みをtargetの中に置く理由はDirectory.Build.propsと同じ。
+  -->
+  <Target Name="Th09IncludeRecordLabels" BeforeTargets="BeforeCompile">
+    <ItemGroup>
+      <Compile Include="$(MSBuildThisFileDirectory)..\Generated\Record\Th09RecordLabels.g.cs" />
+    </ItemGroup>
+  </Target>
+
+</Project>

@@ -1,0 +1,101 @@
+<Project>
+  <PropertyGroup>
+    <Th09Dev>false</Th09Dev>
+  </PropertyGroup>
+
+
+  <!--
+    どの .NETでビルドするかの唯一の決定点。
+    TFMを1プロパティに集約し、`dotnet publish -p:Th09TargetFramework=net10.0`の1行で前のバージョンへ切り替えられるようにする。
+    csproj側に直書きするとプロジェクトが増えたときに片方だけ直る。
+  -->
+  <PropertyGroup>
+    <Th09TargetFramework Condition="'$(Th09TargetFramework)' == ''">net11.0</Th09TargetFramework>
+    <Th09RuntimeIdentifier Condition="'$(Th09RuntimeIdentifier)' == ''">win-x64</Th09RuntimeIdentifier>
+  </PropertyGroup>
+
+  <!--
+    配布バージョン番号の唯一の決定点。起動時の「新しいバージョンがある」帯が使う。
+    GitHubのReleasesのタグ（`v0.1.1`の形）とそろえる。
+    exe側は`AssemblyName.Version`（`Data/UpdateNotice.cs`の`CurrentVersionText`）で読むだけ。文字列は別の所へコピーしない。
+    ここを変えたら公開するReleasesのタグも同じバージョンにする。
+    `IncludeSourceRevisionInInformationalVersion=false`（下）なのでgitのハッシュは付かない。付くと`0.1.1+<hash>`になり`Version.TryParse`が読めなくなる。
+  -->
+  <PropertyGroup>
+    <Version>0.2.0</Version>
+  </PropertyGroup>
+
+  <!--
+    NuGetのバージョンも1か所にまとめる。
+    Avalonia.SkiaがSkiaSharp 3.119.4に依存するのでSkiaSharpを直接参照する側もそこへそろえる。
+    バージョンがずれるとAvaloniaが描くSkiaとこちらが描くSkiaが別インスタンスになる。
+  -->
+  <PropertyGroup>
+    <AvaloniaVersion>12.2.2</AvaloniaVersion>
+    <SkiaSharpVersion>3.119.4</SkiaSharpVersion>
+    <CommunityToolkitMvvmVersion>8.4.2</CommunityToolkitMvvmVersion>
+    <MicrosoftDataSqliteVersion>11.0.1</MicrosoftDataSqliteVersion>
+    <!-- System.Text.Encoding.CodePagesは参照しない。共有フレームワークに入っており、明示するとNU1510（不要な参照）の警告になる。
+         cp932はEncoding.RegisterProvider(CodePagesEncodingProvider.Instance)だけで引ける。 -->
+  </PropertyGroup>
+
+  <!--
+    ビルドをgitのHEADに依存させない。
+    .NET SDKは既定でcommitのハッシュを`AssemblyInformationalVersion`（`1.0.0+<hash>`）とSourceLinkの`*.sourcelink.json`に埋める。
+    どちらもコンパイルの入力なのでcommitが1本進むだけで次の最初の`dotnet build`が全プロジェクトをコンパイルし直す。
+    並行して検査を回しているとビルド中のexeを見て検査が落ちる。
+    この2つを読んでいる所はrepoに無い。
+  -->
+  <PropertyGroup>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+
+  <!--
+    NativeAOTのexeにビルドした場所（PDBのフルパス）を残さない。
+    リンカー（link.exe）は既定でexeのデバッグ情報（RSDS）にPDBのフルパスを書く。そのままだとWindowsのユーザー名とフォルダ名が配布するexeに出る。
+    `/PDBALTPATH:%_PDB%`はそこにファイル名（`EnmaCho.pdb`）だけを書かせる。PDBそのものは作る。
+    `%`はMSBuildでは`%25`と書く（link.exeに渡る文字は`%_PDB%`）。
+    効くのはNativeAOTのリンクだけ。`dotnet build`のdllには効かない。
+  -->
+  <ItemGroup>
+    <LinkerArg Include="/PDBALTPATH:%25_PDB%25" />
+  </ItemGroup>
+
+  <!--
+    開発者版か配布版かの既定の唯一の決定点。
+    配布版のexe名（下）をTH09.DriveとTH09.Launchも読むので既定を1か所にまとめる。
+    `-p:Th09Dev=false`を渡さなければ開発者版になる。
+  -->
+  <PropertyGroup>
+    <Th09Dev Condition="'$(Th09Dev)' == ''">true</Th09Dev>
+  </PropertyGroup>
+
+  <!--
+    配布版のexe名の唯一の決定点。本体はEnmaCho.exe、子はEnmaCho_drive.exe。開発者版はth09_shell / th09_driveのまま。
+    `#if TH09_DEV`は増やさない（書いてよいのはShellの3ファイルだけ）。
+    TH09.Shell.csprojとTH09.Drive.csprojの`<AssemblyName>`と、TH09.Launchが子を起動する名前（`DriveExecutable.cs`。作成された定数経由）はこの2つのプロパティをコピーせずに読むので食い違わない。
+  -->
+  <PropertyGroup>
+    <Th09ShellAssemblyName Condition="'$(Th09Dev)' == 'true'">th09_shell</Th09ShellAssemblyName>
+    <Th09ShellAssemblyName Condition="'$(Th09Dev)' != 'true'">EnmaCho</Th09ShellAssemblyName>
+    <Th09DriveAssemblyName Condition="'$(Th09Dev)' == 'true'">th09_drive</Th09DriveAssemblyName>
+    <Th09DriveAssemblyName Condition="'$(Th09Dev)' != 'true'">EnmaCho_drive</Th09DriveAssemblyName>
+    <!-- 自動更新の入れ替え用のexeの名前。TH09.UpdateのAssemblyNameとShellが起動する名前（Shellのcsprojが作成するBuildInfo）はこの1つを読む。 -->
+    <Th09UpdateAssemblyName Condition="'$(Th09Dev)' == 'true'">th09_update</Th09UpdateAssemblyName>
+    <Th09UpdateAssemblyName Condition="'$(Th09Dev)' != 'true'">EnmaCho_update</Th09UpdateAssemblyName>
+  </PropertyGroup>
+
+  <!--
+    列名・tickの語名・cp932の写像表などの作成物（csharp/Generated/*.g.cs）を全プロジェクトに取り込む。
+    作成物は手で直す原本で、ビルドでは作り直さない。ビルドにPythonは要らない。
+    取り込みをtargetの中に置くのは、コンパイルへ入る順をSDKの既定の取り込みの後ろに固定するため（静的なItemGroupだと順が変わる）。
+    プロジェクト固有の作成物は各csprojが同じ形で取り込む。
+  -->
+  <Target Name="Th09IncludeGenerated" BeforeTargets="BeforeCompile">
+    <ItemGroup>
+      <Compile Include="$(MSBuildThisFileDirectory)Generated\*.g.cs" />
+    </ItemGroup>
+  </Target>
+
+</Project>

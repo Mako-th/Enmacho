@@ -1,0 +1,125 @@
+name: Tests
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dotnet:
+    name: .NET (Windows x64)
+    # 公開用のリポジトリでだけ回す
+    if: github.repository == 'Mako-th/Enmacho'
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: pwsh
+        # global.json の SDK は、dotnet を実行したフォルダから上へ辿って探される
+        working-directory: csharp
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: csharp/global.json
+
+      - name: SDK
+        run: dotnet --version
+
+      - name: Build (Release)
+        run: |
+          $projects = 'TH09.Update', 'TH09.Drive', 'TH09.Shell', 'TH09.Analysis', 'TH09.Layer0', 'TH09.Record', 'TH09.Replay', 'TH09.TickBus'
+          foreach ($p in $projects) {
+            dotnet build "$p/$p.csproj" -c Release -nologo
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      # 終了コードだけでは合否にしない。「ok」で始まる行が 1 件以上あり、
+      # 「NG」「FAIL」で始まる行が 0 件であることも見る（EnmaCho_drive は ok の行を出さないので終了コードだけ）。
+      - name: Self-tests
+        run: |
+          [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+          $cases = @(
+            @{ Project = 'TH09.Analysis'; Exe = 'th09_analysis.exe'; Args = @('--selftest'); NeedOk = $true },
+            @{ Project = 'TH09.Layer0'; Exe = 'th09_layer0.exe'; Args = @('--selftest'); NeedOk = $true },
+            @{ Project = 'TH09.Record'; Exe = 'th09_record.exe'; Args = @('--selftest'); NeedOk = $true },
+            @{ Project = 'TH09.Record'; Exe = 'th09_record.exe'; Args = @('--rewind-selftest'); NeedOk = $true },
+            @{ Project = 'TH09.Replay'; Exe = 'th09_replay.exe'; Args = @('--selftest'); NeedOk = $true },
+            @{ Project = 'TH09.TickBus'; Exe = 'th09_tickbus.exe'; Args = @('--selftest'); NeedOk = $true },
+            @{ Project = 'TH09.Drive'; Exe = 'EnmaCho_drive.exe'; Args = @('--selftest'); NeedOk = $false }
+          )
+          $failed = 0
+          foreach ($c in $cases) {
+            $exe = Join-Path $c.Project "bin/Release/net11.0/win-x64/$($c.Exe)"
+            $exeArgs = $c.Args
+            $label = "$($c.Exe) $($exeArgs -join ' ')"
+            if (-not (Test-Path $exe)) {
+              Write-Host "NG $label : exe がありません ($exe)"
+              $failed++
+              continue
+            }
+            Write-Host "::group::$label"
+            $out = @(& $exe @exeArgs 2>&1 | ForEach-Object { "$_" })
+            $code = $LASTEXITCODE
+            $out | ForEach-Object { Write-Host $_ }
+            Write-Host '::endgroup::'
+            $ok = @($out | Where-Object { $_ -cmatch '^\s*ok\b' }).Count
+            $ng = @($out | Where-Object { $_ -cmatch '^\s*(NG|FAIL)\b' }).Count
+            $pass = ($code -eq 0) -and ($ng -eq 0) -and ($out.Count -gt 0) -and ((-not $c.NeedOk) -or ($ok -gt 0))
+            Write-Host ("{0} {1} : 終了コード {2} / ok {3} 件 / NG・FAIL {4} 件" -f $(if ($pass) { 'ok' } else { 'NG' }), $label, $code, $ok, $ng)
+            if (-not $pass) { $failed++ }
+          }
+          if ($failed -gt 0) {
+            Write-Host "$failed 件の自己検査が合格しませんでした"
+            exit 1
+          }
+
+  native:
+    name: Native (Windows i686)
+    if: github.repository == 'Mako-th/Enmacho'
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # 32 ビットの gcc は w64devkit の x86 版を使う。バージョンを固定し、落としたファイルの SHA-256 を照合する。
+      - name: Install w64devkit (i686)
+        shell: pwsh
+        run: |
+          $version = '2.9.0'
+          $sha256 = 'd05b743dfade0bd063a5f0587f628b0668ddb666fe194d71f42c88377d9595e9'
+          $name = "w64devkit-x86-$version.7z.exe"
+          $file = Join-Path $env:RUNNER_TEMP $name
+          Invoke-WebRequest -Uri "https://github.com/skeeto/w64devkit/releases/download/v$version/$name" -OutFile $file
+          $actual = (Get-FileHash -Algorithm SHA256 -Path $file).Hash.ToLowerInvariant()
+          if ($actual -ne $sha256) { throw "SHA-256 が一致しません: $actual" }
+          # 自己展開の exe を直接実行すると展開後も窓が閉じないことがあったので、Windows 標準の tar で 7z として開く。
+          $dest = Join-Path $env:RUNNER_TEMP 'toolchain'
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          & "$env:SystemRoot\System32\tar.exe" -xf $file -C $dest
+          if ($LASTEXITCODE -ne 0) { throw "展開に失敗しました (終了コード $LASTEXITCODE)" }
+          $bin = Join-Path $dest 'w64devkit\bin'
+          if (-not (Test-Path (Join-Path $bin 'gcc.exe'))) { throw "gcc.exe がありません: $bin" }
+          "TH09_I686_BIN=$bin" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      # build.bat が、32 ビットの実行形式であること・SSE 命令が無いこと・エクスポート名を検証する。
+      - name: Build
+        shell: pwsh
+        run: |
+          foreach ($c in 'th09_tickhook', 'th09_inject') {
+            cmd /c "$PWD\native\$c\build.bat"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          foreach ($f in 'native/th09_tickhook/build/th09_tickhook.dll', 'native/th09_inject/build/th09_inject.exe') {
+            if (-not (Test-Path $f)) { throw "生成物がありません: $f" }
+          }

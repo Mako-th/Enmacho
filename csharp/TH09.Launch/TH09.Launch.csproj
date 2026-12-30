@@ -1,0 +1,73 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Shellがth09_driveを子として起動するための狭い公開面。
+
+    * 呼び手からexeのパス・生のargv・文字列のオプションを受け取らない。
+    * 起動する相手は3つだけ: TH09.Driveの子プロセス（Jobに入れる）／自動更新の入れ替え用のexe（TH09.Update。%TEMP%へコピーして起動。Jobに入れない）／入れ替え後の本体の開き直し（Jobに入れない。入れ替え用のexeが終わっても本体が死なないようにする）。
+    * exeの名前は開発者版と配布版で変わるので下のTh09GenerateDriveExeNameが $(Th09DriveAssemblyName) / $(Th09UpdateAssemblyName) / $(Th09ShellAssemblyName)から作成する。
+    * Jobのkill-on-closeによりShellが閉じれば子も残らない。
+    * ProjectReferenceは持たない。参照してよいのはTH09.ShellとTH09.Updateだけ（Updateは開き直しの機能を呼ぶために参照する）。
+  -->
+
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <TargetFramework>$(Th09TargetFramework)</TargetFramework>
+    <RuntimeIdentifier>$(Th09RuntimeIdentifier)</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>TH09.Launch</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <!--
+    子（th09_drive）のexe名をDriveExecutable.csへ渡す唯一の経路。
+    TH09.DriveのAssemblyNameと同じ $(Th09DriveAssemblyName)（csharp/Directory.Build.props）を読むだけの小さな .g.csを、ビルドのたびに書き出す。純粋なMSBuildでPythonは要らない。
+
+    * ここへTH09.Driveのプロジェクトファイル名を文字で書かない（csharp/tools/test_drive_ports.pyがTH09.Driveの「参照者0（葉）」をProjectReferenceの有無ではなくコメントも含めた文字の一致で数えるため）。
+    * `#if TH09_DEV`はここでは使わない（使うのはShellの3ファイルとDrive / UpdateのProgram.csだけ）。
+    * 毎ビルド走らせる（Inputs/Outputsで飛ばさない）。飛ばすと同じcsprojのまま $(Th09Dev)だけ変えてビルドし直したときに古い名前の .g.csが残る。
+    * 出力は $(BaseIntermediateOutputPath)（obj\ 下）なので配布版のソース書き出し（csharp/tools/export_dist.pyのSKIP_DIRS）には乗らない。公開したソースをビルドしても同じTargetがその場で書く。
+    * $(IntermediateOutputPath)はTargetの中で参照する（SDKが決めるのはSdk.propsの途中で、このcsprojのトップレベルのPropertyGroupより後になるため）。トップレベルで組むと空文字のまま評価され、.g.csがobj\ の外に出る。
+    * Includeの値に書く ; は %3Bで逃がす。MSBuildのIncludeは ; を項目の区切りとして読む。逃がさないとnamespaceの ; が消え、作成した .g.csがコンパイルエラーになる。
+  -->
+  <Target Name="Th09GenerateDriveExeName" BeforeTargets="BeforeCompile">
+    <PropertyGroup>
+      <Th09DriveExeNameFile>$(IntermediateOutputPath)Th09DriveExeName.g.cs</Th09DriveExeNameFile>
+    </PropertyGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)" Condition="!Exists('$(IntermediateOutputPath)')" />
+    <ItemGroup>
+      <Th09DriveExeNameLine Remove="@(Th09DriveExeNameLine)" />
+      <Th09DriveExeNameLine Include="namespace TH09.Launch%3B" />
+      <Th09DriveExeNameLine Include="internal static partial class DriveExecutable" />
+      <Th09DriveExeNameLine Include="{" />
+      <Th09DriveExeNameLine Include="    internal const string GeneratedFileName = &quot;$(Th09DriveAssemblyName).exe&quot;%3B" />
+      <Th09DriveExeNameLine Include="}" />
+      <Th09DriveExeNameLine Include="internal static partial class UpdaterExecutable" />
+      <Th09DriveExeNameLine Include="{" />
+      <Th09DriveExeNameLine Include="    internal const string GeneratedFileName = &quot;$(Th09UpdateAssemblyName).exe&quot;%3B" />
+      <Th09DriveExeNameLine Include="}" />
+      <Th09DriveExeNameLine Include="internal static partial class ShellExecutable" />
+      <Th09DriveExeNameLine Include="{" />
+      <Th09DriveExeNameLine Include="    internal const string GeneratedFileName = &quot;$(Th09ShellAssemblyName).exe&quot;%3B" />
+      <Th09DriveExeNameLine Include="}" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(Th09DriveExeNameFile)" Lines="@(Th09DriveExeNameLine)"
+                       Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(Th09DriveExeNameFile)" />
+      <FileWrites Include="$(Th09DriveExeNameFile)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 段1は同じ共有メモリを読んで突き合わせるツールでもあるのでGUIではなくコンソールにする（段2 / 段4と同じ）。 -->
+    <OutputType>Exe</OutputType>
+    <!-- 配るexeをpublishするときはライブラリにする。exeのままだとAOTがProgram.Mainごと検査用の機能を配るexeへ入れる。 -->
+    <OutputType Condition="'$(Th09ToolEntries)' == 'false'">Library</OutputType>
+    <!-- TFMとRIDはcsharp/Directory.Build.propsが唯一の決定点。ここにバージョンを書かない。 -->
+    <TargetFramework>$(Th09TargetFramework)</TargetFramework>
+    <RuntimeIdentifier>$(Th09RuntimeIdentifier)</RuntimeIdentifier>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>th09_tickbus</AssemblyName>
+    <RootNamespace>TH09.TickBus</RootNamespace>
+    <!-- 語名も列名もASCII。比較・並べ替えは全部Ordinalでカルチャに依存しない。 -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- 共有メモリのビューはSafeMemoryMappedViewHandleからポインタを取って読む。
+         ReadArray<T>()は使わない（AOTで総称マーシャリングの警告源になるうえ、1レコード176語を176回の呼び出しに割る）。 -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <!-- AOTの警告は抑止せず出させる（抑止して0にしても壊れる場所が見えなくなるだけ）。
+         この段はNuGet依存ゼロ（共有メモリとJSONだけ）。 -->
+    <PublishAot>true</PublishAot>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TrimmerSingleWarn>false</TrimmerSingleWarn>
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer>true</EnableSingleFileAnalyzer>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+</Project>
